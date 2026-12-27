@@ -1,0 +1,36 @@
+#pragma once
+#include "otpauth.h"
+#include <QObject>
+#include <QTimer>
+#include <QVariantList>
+#include <vector>
+
+class KeyfishBackend : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool exists READ exists NOTIFY changed)
+    Q_PROPERTY(bool unlocked READ unlocked NOTIFY changed)
+    Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QVariantList accounts READ accounts NOTIFY changed)
+public:
+    explicit KeyfishBackend(QObject *parent = nullptr);
+    bool exists() const;
+    bool unlocked() const { return unlocked_; }
+    QString message() const { return message_; }
+    QVariantList accounts() const;
+    Q_INVOKABLE bool create(const QString &password);
+    Q_INVOKABLE bool unlock(const QString &password);
+    Q_INVOKABLE void lock();
+    Q_INVOKABLE bool importFile(const QString &path);
+    Q_INVOKABLE void copyCode(int index);
+signals:
+    void changed();
+private:
+    QString vaultPath() const;
+    bool save(const std::vector<keyfish::OtpEntry> &entries);
+    void setMessage(const QString &message);
+    std::vector<keyfish::OtpEntry> entries_;
+    QByteArray password_;
+    bool unlocked_ = false;
+    QString message_, copied_;
+    QTimer tick_, clipboard_;
+};
