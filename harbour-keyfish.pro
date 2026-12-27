@@ -1,0 +1,13 @@
+TEMPLATE = app
+TARGET = harbour-keyfish
+QT += core gui qml quick
+CONFIG += sailfishapp c++11 link_pkgconfig
+PKGCONFIG += sailfishapp openssl
+SOURCES += src/main.cpp src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp
+HEADERS += src/backend.h src/totp.h src/otpauth.h src/protonimport.h src/vault.h
+DISTFILES += qml/harbour-keyfish.qml harbour-keyfish.desktop rpm/harbour-keyfish.spec
+appqml.path = /usr/share/harbour-keyfish
+appqml.files = qml
+desktopfile.path = /usr/share/applications
+desktopfile.files = harbour-keyfish.desktop
+INSTALLS += appqml desktopfile
