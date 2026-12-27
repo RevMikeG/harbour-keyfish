@@ -18,7 +18,7 @@ Development preview of an offline authenticator.
 %make_build
 
 %install
-%make_install
+make install INSTALL_ROOT=%{buildroot}
 
 %files
 %{_bindir}/harbour-keyfish
