@@ -1,6 +1,6 @@
 # Development status
 
-Keyfish is planned as an offline Sailfish OS authenticator. This is early development: the repository contains a TOTP core, an OTP URI parser and a Proton Authenticator JSON parser. There is no app interface, secure vault, QR support, backup, or RPM. Do not rely on it for account access or use real secrets yet.
+Keyfish is planned as an offline Sailfish OS authenticator. This is early development: the repository contains a TOTP core, an OTP URI parser and a Proton Authenticator JSON parser and a password-protected vault envelope. There is no app interface, integrated vault, QR support, backup workflow, or RPM. Do not rely on it for account access or use real secrets yet.
 
 ## Core tests
 
@@ -25,3 +25,12 @@ c++ -std=c++11 -fPIC -Wall -Wextra -Werror src/otpauth.cpp src/protonimport.cpp 
 ```
 
 Sailfish SDK compilation, secure storage implementation and device testing remain necessary.
+
+## Vault envelope
+
+The vault encryption component uses OpenSSL AES-256-GCM and PBKDF2-HMAC-SHA256 with a random salt and nonce. It only processes in-memory data; it does not yet save files, integrate with Sailfish Secrets, or provide a complete password and backup workflow. It has not been independently audited. Round-trip, wrong-password and tamper tests passed in the development environment:
+
+```sh
+c++ -std=c++11 -Wall -Wextra -Werror src/vault.cpp tests/vault_test.cpp -lcrypto -o /tmp/keyfish-vault-test
+/tmp/keyfish-vault-test
+```
