@@ -167,3 +167,18 @@ bool KeyfishBackend::removeAccount(int index) {
     if (!save(next)) { setMessage("Could not remove account; vault unchanged."); return false; }
     entries_ = next; setMessage("Account removed."); return true;
 }
+
+bool KeyfishBackend::exportBackup() {
+    if (!unlocked_) return false;
+    const QString directory = QStandardPaths::writableLocation(QStandardPaths::DownloadLocation);
+    if (directory.isEmpty() || !QDir().mkpath(directory)) {
+        setMessage("Cannot access Downloads."); return false;
+    }
+    const QString destination = directory + "/keyfish-backup-" +
+        QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmss-zzz") + ".kf";
+    if (!QFile::copy(vaultPath(), destination)) {
+        setMessage("Backup failed; no existing file was replaced."); return false;
+    }
+    setMessage("Encrypted backup saved to " + destination);
+    return true;
+}
