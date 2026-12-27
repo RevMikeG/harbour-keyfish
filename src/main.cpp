@@ -10,7 +10,8 @@ int main(int argc, char *argv[]) {
     struct rlimit limit = {0, 0};
     setrlimit(RLIMIT_CORE, &limit);
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
-    QCoreApplication::setApplicationName("harbour-keyfish");
+    QCoreApplication::setOrganizationName("uk.mikegreen");
+    QCoreApplication::setApplicationName("Keyfish");
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     KeyfishBackend backend;
     QObject::connect(app.data(), &QGuiApplication::applicationStateChanged, &backend,
