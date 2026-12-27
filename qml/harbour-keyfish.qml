@@ -28,6 +28,13 @@ ApplicationWindow {
                         visible: keyfish.message.length > 0
                         text: keyfish.message
                     }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2 * x
+                        wrapMode: Text.WrapAnywhere
+                        font.pixelSize: Theme.fontSizeExtraSmall
+                        text: "Vault location: " + keyfish.storagePath + " (" + (keyfish.exists ? "found" : "not found") + ")"
+                    }
                     TextField {
                         id: password
                         width: parent.width
