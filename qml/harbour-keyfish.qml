@@ -6,34 +6,46 @@ ApplicationWindow {
         Page {
             id: page
             allowedOrientations: Orientation.All
+            function formatCode(code) {
+                if (code.length === 6) return code.slice(0, 3) + " " + code.slice(3)
+                if (code.length === 8) return code.slice(0, 4) + " " + code.slice(4)
+                return code
+            }
             SilicaFlickable {
                 anchors.fill: parent
                 contentHeight: content.height
-                VerticalScrollDecorator { }
+                VerticalScrollDecorator {}
+                PullDownMenu {
+                    visible: keyfish.unlocked
+                    MenuItem { text: "Lock"; onClicked: keyfish.lock() }
+                }
                 Column {
                     id: content
                     width: parent.width
+                    spacing: Theme.paddingMedium
                     PageHeader { title: "Keyfish" }
                     Label {
                         x: Theme.horizontalPageMargin
-                        width: parent.width - 2 * x
-                        wrapMode: Text.Wrap
+                        width: parent.width - 2*x
                         color: Theme.highlightColor
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
                         text: "Development preview — use test accounts only."
                     }
                     Label {
                         x: Theme.horizontalPageMargin
-                        width: parent.width - 2 * x
-                        wrapMode: Text.Wrap
-                        visible: keyfish.message.length > 0
-                        text: keyfish.message
-                    }
-                    Label {
-                        x: Theme.horizontalPageMargin
-                        width: parent.width - 2 * x
+                        width: parent.width - 2*x
                         wrapMode: Text.WrapAnywhere
                         font.pixelSize: Theme.fontSizeExtraSmall
                         text: "Vault location: " + keyfish.storagePath + " (" + (keyfish.exists ? "found" : "not found") + ")"
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        visible: keyfish.message.length > 0
+                        wrapMode: Text.Wrap
+                        color: Theme.highlightColor
+                        text: keyfish.message
                     }
                     TextField {
                         id: password
@@ -65,6 +77,119 @@ ApplicationWindow {
                             confirmPassword.text = ""
                         }
                     }
+                    SearchField {
+                        id: search
+                        width: parent.width
+                        visible: keyfish.unlocked
+                        placeholderText: "Search accounts"
+                    }
+                    Repeater {
+                        model: keyfish.accounts
+                        BackgroundItem {
+                            id: card
+                            property var account: modelData
+                            width: content.width - 2*Theme.horizontalPageMargin
+                            x: Theme.horizontalPageMargin
+                            height: cardBody.height + 2*Theme.paddingMedium
+                            visible: search.text.length === 0 ||
+                                     account.label.toLowerCase().indexOf(search.text.toLowerCase()) !== -1 ||
+                                     account.issuer.toLowerCase().indexOf(search.text.toLowerCase()) !== -1
+                            onClicked: keyfish.copyCode(index)
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: Theme.paddingMedium
+                                color: card.highlighted ? Theme.rgba(Theme.highlightColor, 0.2) : Theme.rgba(Theme.highlightBackgroundColor, 0.12)
+                                border.color: Theme.rgba(Theme.highlightColor, 0.25)
+                            }
+                            Column {
+                                id: cardBody
+                                x: Theme.paddingMedium
+                                y: Theme.paddingMedium
+                                width: parent.width - 2*x
+                                spacing: Theme.paddingSmall
+                                Item {
+                                    width: parent.width
+                                    height: Math.max(names.height, countdown.height)
+                                    Rectangle {
+                                        id: badge
+                                        width: Theme.itemSizeSmall
+                                        height: width
+                                        radius: Theme.paddingSmall
+                                        color: Theme.rgba(Theme.highlightColor, 0.15)
+                                        Label {
+                                            anchors.centerIn: parent
+                                            color: Theme.highlightColor
+                                            font.pixelSize: Theme.fontSizeLarge
+                                            text: (account.issuer || account.label).charAt(0).toUpperCase()
+                                        }
+                                    }
+                                    Column {
+                                        id: names
+                                        anchors.left: badge.right
+                                        anchors.leftMargin: Theme.paddingMedium
+                                        anchors.right: countdown.left
+                                        anchors.rightMargin: Theme.paddingSmall
+                                        Label {
+                                            width: parent.width
+                                            text: account.issuer || account.label
+                                            truncationMode: TruncationMode.Fade
+                                        }
+                                        Label {
+                                            width: parent.width
+                                            color: Theme.secondaryColor
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            text: account.label
+                                            truncationMode: TruncationMode.Fade
+                                        }
+                                    }
+                                    Item {
+                                        id: countdown
+                                        width: Theme.itemSizeSmall
+                                        height: width
+                                        anchors.right: parent.right
+                                        Canvas {
+                                            id: ring
+                                            anchors.fill: parent
+                                            property int remaining: account.remaining
+                                            property int period: account.period
+                                            onRemainingChanged: requestPaint()
+                                            onPaint: {
+                                                var c = getContext("2d")
+                                                c.reset()
+                                                var center = width/2
+                                                var radius = center - Theme.paddingSmall
+                                                c.lineWidth = Math.max(3, Theme.paddingSmall/2)
+                                                c.strokeStyle = Theme.rgba(Theme.highlightColor, 0.25)
+                                                c.beginPath(); c.arc(center, center, radius, 0, 2*Math.PI); c.stroke()
+                                                c.strokeStyle = Theme.highlightColor
+                                                c.beginPath(); c.arc(center, center, radius, -Math.PI/2,
+                                                    -Math.PI/2 + 2*Math.PI*remaining/period); c.stroke()
+                                            }
+                                        }
+                                        Label { anchors.centerIn: parent; font.pixelSize: Theme.fontSizeSmall; text: account.remaining }
+                                    }
+                                }
+                                Separator { width: parent.width; color: Theme.rgba(Theme.highlightColor, 0.3) }
+                                Item {
+                                    width: parent.width
+                                    height: Math.max(current.height, next.height)
+                                    Label {
+                                        id: current
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        font.pixelSize: Theme.fontSizeExtraLarge
+                                        text: page.formatCode(account.code)
+                                    }
+                                    Column {
+                                        id: next
+                                        anchors.right: parent.right
+                                        Label { anchors.right: parent.right; color: Theme.secondaryColor; font.pixelSize: Theme.fontSizeExtraSmall; text: "Next" }
+                                        Label { anchors.right: parent.right; font.pixelSize: Theme.fontSizeSmall; text: page.formatCode(account.nextCode) }
+                                    }
+                                }
+                            }
+                        }
+                    }
                     TextField {
                         id: importPath
                         width: parent.width
@@ -80,27 +205,7 @@ ApplicationWindow {
                         text: "Import Proton JSON"
                         onClicked: keyfish.importFile(importPath.text)
                     }
-                    Repeater {
-                        model: keyfish.accounts
-                        BackgroundItem {
-                            width: parent.width
-                            height: details.height + Theme.paddingLarge
-                            onClicked: keyfish.copyCode(index)
-                            Column {
-                                id: details
-                                x: Theme.horizontalPageMargin
-                                width: parent.width - 2 * x
-                                Label { width: parent.width; text: modelData.label; truncationMode: TruncationMode.Fade }
-                                Label { width: parent.width; color: Theme.highlightColor; text: modelData.code + "   " + modelData.remaining + "s" }
-                            }
-                        }
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        text: "Lock"
-                        onClicked: keyfish.lock()
-                    }
+                    Item { width: 1; height: Theme.paddingLarge }
                 }
             }
         }
