@@ -147,3 +147,23 @@ void KeyfishBackend::copyCode(int index) {
     clipboard_.start(qMin(30000, item.value("remaining").toInt() * 1000));
     setMessage("Code copied temporarily.");
 }
+
+bool KeyfishBackend::addUri(const QString &uri) {
+    if (!unlocked_) return false;
+    try {
+        auto e = keyfish::parseTotpUri(uri.trimmed().toUtf8().toStdString());
+        for (const auto &old : entries_)
+            if (old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) {
+                setMessage("This account is already in the vault."); return false;
+            }
+        auto next = entries_; next.push_back(e);
+        if (!save(next)) { setMessage("Could not save account; vault unchanged."); return false; }
+        entries_ = next; setMessage("Account added."); return true;
+    } catch (const std::exception &) { setMessage("Invalid or unsupported TOTP setup URI."); return false; }
+}
+bool KeyfishBackend::removeAccount(int index) {
+    if (!unlocked_ || index < 0 || size_t(index) >= entries_.size()) return false;
+    auto next = entries_; next.erase(next.begin() + index);
+    if (!save(next)) { setMessage("Could not remove account; vault unchanged."); return false; }
+    entries_ = next; setMessage("Account removed."); return true;
+}
