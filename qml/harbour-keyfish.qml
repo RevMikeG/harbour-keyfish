@@ -245,6 +245,12 @@ ApplicationWindow {
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: keyfish.unlocked
+                        text: "Save encrypted backup"
+                        onClicked: keyfish.exportBackup()
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
                         text: "Choose Proton export"
                         onClicked: pageStack.push(filePicker)
                     }
