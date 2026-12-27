@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+X-Nemo-Application-Type=silica-qt5
+Name=Keyfish
+Exec=harbour-keyfish
+Icon=harbour-keyfish
+[X-Sailjail]
+OrganizationName=uk.mikegreen
+ApplicationName=Keyfish
+Permissions=Documents;Downloads
