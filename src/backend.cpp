@@ -1,0 +1,147 @@
+#include "backend.h"
+#include "protonimport.h"
+#include "totp.h"
+#include "vault.h"
+#include <QClipboard>
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <openssl/crypto.h>
+#include <stdexcept>
+
+KeyfishBackend::KeyfishBackend(QObject *parent) : QObject(parent) {
+    tick_.setInterval(1000);
+    connect(&tick_, &QTimer::timeout, this, &KeyfishBackend::changed);
+    tick_.start();
+    clipboard_.setSingleShot(true);
+    connect(&clipboard_, &QTimer::timeout, this, [this] {
+        if (!copied_.isEmpty() && QGuiApplication::clipboard()->text() == copied_)
+            QGuiApplication::clipboard()->clear();
+        copied_.clear();
+    });
+}
+QString KeyfishBackend::vaultPath() const {
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/vault.kf";
+}
+bool KeyfishBackend::exists() const { return QFileInfo::exists(vaultPath()); }
+void KeyfishBackend::setMessage(const QString &s) { message_ = s; emit changed(); }
+bool KeyfishBackend::save(const std::vector<keyfish::OtpEntry> &entries) {
+    QJsonArray array;
+    for (const auto &e : entries) {
+        QJsonObject o;
+        o.insert("label", QString::fromUtf8(e.label.data(), int(e.label.size())));
+        o.insert("issuer", QString::fromUtf8(e.issuer.data(), int(e.issuer.size())));
+        o.insert("secret", QString::fromLatin1(QByteArray(e.secret.data(), int(e.secret.size())).toBase64()));
+        o.insert("algorithm", QString::fromStdString(e.algorithm));
+        o.insert("digits", int(e.digits)); o.insert("period", int(e.period));
+        array.append(o);
+    }
+    QJsonObject root; root.insert("version", 1); root.insert("entries", array);
+    QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Compact);
+    try {
+        std::string encrypted = keyfish::sealVault(std::string(data.constData(), size_t(data.size())), std::string(password_.constData(), size_t(password_.size())));
+        data.fill(0);
+        const QString dir = QFileInfo(vaultPath()).absolutePath();
+        if (!QDir().mkpath(dir)) return false;
+        QFile::setPermissions(dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+        QSaveFile file(vaultPath());
+        file.setDirectWriteFallback(false);
+        if (!file.open(QIODevice::WriteOnly)) return false;
+        if (!file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) { file.cancelWriting(); return false; }
+        if (file.write(encrypted.data(), qint64(encrypted.size())) != qint64(encrypted.size())) { file.cancelWriting(); return false; }
+        return file.commit();
+    } catch (const std::exception &) { data.fill(0); return false; }
+}
+bool KeyfishBackend::create(const QString &password) {
+    if (exists() || password.size() < 12) { setMessage("Use a password of at least 12 characters; an existing vault cannot be replaced."); return false; }
+    password_ = password.toUtf8();
+    if (!save({})) { password_.fill(0); password_.clear(); setMessage("Could not create vault."); return false; }
+    unlocked_ = true; setMessage("Vault created."); return true;
+}
+bool KeyfishBackend::unlock(const QString &password) {
+    if (unlocked_) return true;
+    QFile file(vaultPath());
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 17*1024*1024) { setMessage("Could not read vault."); return false; }
+    try {
+        QByteArray pw = password.toUtf8();
+        const QByteArray encrypted = file.readAll();
+        std::string raw = keyfish::openVault(std::string(encrypted.constData(), size_t(encrypted.size())), std::string(pw.constData(), size_t(pw.size())));
+        QJsonParseError err;
+        QJsonDocument doc = QJsonDocument::fromJson(QByteArray(raw.data(), int(raw.size())), &err);
+        if (!raw.empty()) OPENSSL_cleanse(&raw[0], raw.size());
+        if (err.error != QJsonParseError::NoError || !doc.isObject()) throw std::runtime_error("Invalid vault");
+        QJsonObject root = doc.object();
+        if (root.value("version").toInt() != 1 || !root.value("entries").isArray()) throw std::runtime_error("Invalid vault");
+        std::vector<keyfish::OtpEntry> loaded;
+        for (const auto &v : root.value("entries").toArray()) {
+            if (!v.isObject()) throw std::runtime_error("Invalid entry");
+            auto o = v.toObject(); keyfish::OtpEntry e;
+            e.label = o.value("label").toString().toUtf8().toStdString();
+            e.issuer = o.value("issuer").toString().toUtf8().toStdString();
+            QByteArray s = QByteArray::fromBase64(o.value("secret").toString().toLatin1());
+            e.secret = std::string(s.constData(), size_t(s.size()));
+            e.algorithm = o.value("algorithm").toString().toStdString();
+            e.digits = unsigned(o.value("digits").toInt()); e.period = unsigned(o.value("period").toInt());
+            if (e.label.empty() || e.secret.empty() || e.period == 0 || e.digits < 6 || e.digits > 8 || (e.algorithm != "SHA1" && e.algorithm != "SHA256" && e.algorithm != "SHA512")) throw std::runtime_error("Invalid entry");
+            loaded.push_back(e);
+        }
+        entries_ = loaded; password_ = pw; unlocked_ = true; setMessage("Vault unlocked."); return true;
+    } catch (const std::exception &) { setMessage("Wrong password or damaged vault."); return false; }
+}
+void KeyfishBackend::lock() {
+    for (auto &e : entries_) if (!e.secret.empty()) OPENSSL_cleanse(&e.secret[0], e.secret.size());
+    entries_.clear(); if (!password_.isEmpty()) password_.fill(0); password_.clear();
+    if (!copied_.isEmpty() && QGuiApplication::clipboard()->text() == copied_) QGuiApplication::clipboard()->clear();
+    copied_.clear(); clipboard_.stop(); unlocked_ = false; setMessage("Vault locked.");
+}
+bool KeyfishBackend::importFile(const QString &path) {
+    if (!unlocked_) return false;
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 16*1024*1024) { setMessage("Could not read export file."); return false; }
+    try {
+        QByteArray json = file.readAll();
+        auto imported = keyfish::importProtonJson(json); json.fill(0);
+        auto next = entries_;
+        int duplicates = 0;
+        for (const auto &e : imported.entries) {
+            bool found = false;
+            for (const auto &old : next) if (old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) { found = true; break; }
+            if (found) ++duplicates; else next.push_back(e);
+        }
+        if (!save(next)) { setMessage("Could not save imported entries; the vault is unchanged."); return false; }
+        int added = int(next.size() - entries_.size()); entries_ = next;
+        setMessage(QString("Imported %1; skipped %2 duplicates and %3 invalid or unsupported entries.").arg(added).arg(duplicates).arg(imported.errors.size()));
+        return true;
+    } catch (const std::exception &) { setMessage("Invalid or unsupported Proton export. Use an unencrypted version 1 export."); return false; }
+}
+QVariantList KeyfishBackend::accounts() const {
+    QVariantList list; if (!unlocked_) return list;
+    const quint64 now = quint64(QDateTime::currentSecsSinceEpoch());
+    for (const auto &e : entries_) {
+        QVariantMap item;
+        item.insert("label", QString::fromUtf8(e.label.data(), int(e.label.size())));
+        item.insert("issuer", QString::fromUtf8(e.issuer.data(), int(e.issuer.size())));
+        try { item.insert("code", QString::fromStdString(keyfish::totp(e.secret, now, e.period, e.digits, e.algorithm))); }
+        catch (const std::exception &) { item.insert("code", QString("Error")); }
+        item.insert("remaining", int(e.period - now % e.period)); list.append(item);
+    }
+    return list;
+}
+void KeyfishBackend::copyCode(int index) {
+    const QVariantList values = accounts();
+    if (index < 0 || index >= values.size()) return;
+    const QVariantMap item = values.at(index).toMap();
+    copied_ = item.value("code").toString();
+    if (copied_ == "Error" || copied_.isEmpty()) { copied_.clear(); return; }
+    QGuiApplication::clipboard()->setText(copied_);
+    clipboard_.start(qMin(30000, item.value("remaining").toInt() * 1000));
+    setMessage("Code copied temporarily.");
+}
