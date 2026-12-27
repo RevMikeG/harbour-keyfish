@@ -26,6 +26,7 @@ public:
     Q_INVOKABLE void copyCode(int index);
     Q_INVOKABLE bool addUri(const QString &uri);
     Q_INVOKABLE bool removeAccount(int index);
+    Q_INVOKABLE bool exportBackup();
 signals:
     void changed();
 private:
