@@ -124,7 +124,7 @@ bool KeyfishBackend::importFile(const QString &path) {
 }
 QVariantList KeyfishBackend::accounts() const {
     QVariantList list; if (!unlocked_) return list;
-    const quint64 now = quint64(QDateTime::currentSecsSinceEpoch());
+    const quint64 now = quint64((QDateTime::currentMSecsSinceEpoch() / 1000));
     for (const auto &e : entries_) {
         QVariantMap item;
         item.insert("label", QString::fromUtf8(e.label.data(), int(e.label.size())));
