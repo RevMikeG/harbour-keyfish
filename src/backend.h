@@ -24,6 +24,8 @@ public:
     Q_INVOKABLE void lock();
     Q_INVOKABLE bool importFile(const QString &path);
     Q_INVOKABLE void copyCode(int index);
+    Q_INVOKABLE bool addUri(const QString &uri);
+    Q_INVOKABLE bool removeAccount(int index);
 signals:
     void changed();
 private:
