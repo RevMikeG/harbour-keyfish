@@ -8,12 +8,14 @@
 class KeyfishBackend : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool exists READ exists NOTIFY changed)
+    Q_PROPERTY(QString storagePath READ storagePath CONSTANT)
     Q_PROPERTY(bool unlocked READ unlocked NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY changed)
 public:
     explicit KeyfishBackend(QObject *parent = nullptr);
     bool exists() const;
+    QString storagePath() const { return vaultPath(); }
     bool unlocked() const { return unlocked_; }
     QString message() const { return message_; }
     QVariantList accounts() const;
