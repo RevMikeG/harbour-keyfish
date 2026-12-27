@@ -131,7 +131,9 @@ QVariantList KeyfishBackend::accounts() const {
         item.insert("issuer", QString::fromUtf8(e.issuer.data(), int(e.issuer.size())));
         try { item.insert("code", QString::fromStdString(keyfish::totp(e.secret, now, e.period, e.digits, e.algorithm))); }
         catch (const std::exception &) { item.insert("code", QString("Error")); }
-        item.insert("remaining", int(e.period - now % e.period)); list.append(item);
+        try { item.insert("nextCode", QString::fromStdString(keyfish::totp(e.secret, now + e.period, e.period, e.digits, e.algorithm))); }
+        catch (const std::exception &) { item.insert("nextCode", QString("Error")); }
+        item.insert("remaining", int(e.period - now % e.period)); item.insert("period", int(e.period)); list.append(item);
     }
     return list;
 }
