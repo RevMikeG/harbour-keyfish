@@ -1,7 +1,58 @@
 import QtQuick 2.0
 import Sailfish.Silica 1.0
+import Qt.labs.folderlistmodel 2.1
 
 ApplicationWindow {
+    Component {
+        id: removeDialog
+        Dialog {
+            property int accountIndex: -1
+            property string accountLabel: ""
+            canAccept: keyfish.unlocked
+            onAccepted: keyfish.removeAccount(accountIndex)
+            Column {
+                width: parent.width
+                DialogHeader { title: "Remove account"; acceptText: "Remove" }
+                Label {
+                    x: Theme.horizontalPageMargin
+                    width: parent.width - 2*x
+                    wrapMode: Text.Wrap
+                    text: "Remove " + accountLabel + " from this vault?"
+                }
+            }
+        }
+    }
+    Component {
+        id: filePicker
+        Page {
+            SilicaListView {
+                anchors.fill: parent
+                header: PageHeader { title: "Choose export" }
+                model: FolderListModel {
+                    folder: "file:///home/defaultuser/Downloads"
+                    nameFilters: ["*.json", "*.json.txt"]
+                    showDirs: false
+                    showDotAndDotDot: false
+                }
+                delegate: ListItem {
+                    width: parent.width
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        text: fileName
+                        truncationMode: TruncationMode.Fade
+                    }
+                    onClicked: {
+                        keyfish.importFile(filePath)
+                        pageStack.pop()
+                    }
+                }
+                ViewPlaceholder { enabled: parent.count === 0; text: "No JSON files in Downloads" }
+                VerticalScrollDecorator {}
+            }
+        }
+    }
     initialPage: Component {
         Page {
             id: page
@@ -95,6 +146,7 @@ ApplicationWindow {
                                      account.label.toLowerCase().indexOf(search.text.toLowerCase()) !== -1 ||
                                      account.issuer.toLowerCase().indexOf(search.text.toLowerCase()) !== -1
                             onClicked: keyfish.copyCode(index)
+                            onPressAndHold: pageStack.push(removeDialog, { accountIndex: index, accountLabel: account.label })
                             Rectangle {
                                 anchors.fill: parent
                                 radius: Theme.paddingMedium
@@ -189,6 +241,28 @@ ApplicationWindow {
                                 }
                             }
                         }
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        text: "Choose Proton export"
+                        onClicked: pageStack.push(filePicker)
+                    }
+                    TextField {
+                        id: manualUri
+                        width: parent.width
+                        visible: keyfish.unlocked
+                        label: "TOTP setup URI"
+                        placeholderText: "otpauth://totp/..."
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        enabled: manualUri.text.length > 0
+                        text: "Add account"
+                        onClicked: if (keyfish.addUri(manualUri.text)) manualUri.text = ""
                     }
                     TextField {
                         id: importPath
