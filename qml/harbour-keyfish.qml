@@ -155,7 +155,7 @@ ApplicationWindow {
                                             onRemainingChanged: requestPaint()
                                             onPaint: {
                                                 var c = getContext("2d")
-                                                c.reset()
+                                                c.clearRect(0, 0, width, height)
                                                 var center = width/2
                                                 var radius = center - Theme.paddingSmall
                                                 c.lineWidth = Math.max(3, Theme.paddingSmall/2)
