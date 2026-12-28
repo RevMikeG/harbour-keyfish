@@ -28,6 +28,7 @@ public:
     Q_INVOKABLE bool addUri(const QString &uri);
     Q_INVOKABLE bool removeAccount(int index);
     Q_INVOKABLE bool exportBackup();
+    Q_INVOKABLE bool restoreBackup(const QString &path, const QString &password);
 signals:
     void changed();
 private:
