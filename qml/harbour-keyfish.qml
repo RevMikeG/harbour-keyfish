@@ -3,6 +3,46 @@ import Sailfish.Silica 1.0
 import Qt.labs.folderlistmodel 2.1
 
 ApplicationWindow {
+    cover: Component {
+        CoverBackground {
+            id: coverPage
+            property int remaining: -1
+            function refresh() { remaining = keyfish.coverRemaining() }
+            Component.onCompleted: refresh()
+            Timer {
+                interval: 1000
+                running: true
+                repeat: true
+                onTriggered: coverPage.refresh()
+            }
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 2 * Theme.paddingMedium
+                spacing: Theme.paddingSmall
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    truncationMode: TruncationMode.Fade
+                    text: "Keyfish"
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Theme.highlightColor
+                    font.pixelSize: Theme.fontSizeExtraLarge
+                    text: coverPage.remaining < 0 ? "—" : coverPage.remaining + "s"
+                }
+                Label {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    color: Theme.secondaryColor
+                    font.pixelSize: Theme.fontSizeExtraSmall
+                    wrapMode: Text.Wrap
+                    text: coverPage.remaining < 0 ? "Unlock to begin" : "Next refresh"
+                }
+            }
+        }
+    }
     Component {
         id: removeDialog
         Dialog {
