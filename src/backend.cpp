@@ -96,6 +96,10 @@ bool KeyfishBackend::unlock(const QString &password) {
     } catch (const std::exception &) { setMessage("Wrong password or damaged vault."); return false; }
 }
 void KeyfishBackend::lock() {
+    if (unlocked_) {
+        coverPeriods_.clear();
+        for (const auto &e : entries_) coverPeriods_.push_back(e.period);
+    }
     for (auto &e : entries_) if (!e.secret.empty()) OPENSSL_cleanse(&e.secret[0], e.secret.size());
     entries_.clear(); if (!password_.isEmpty()) password_.fill(0); password_.clear();
     if (!copied_.isEmpty() && QGuiApplication::clipboard()->text() == copied_) QGuiApplication::clipboard()->clear();
@@ -235,4 +239,16 @@ bool KeyfishBackend::restoreBackup(const QString &path, const QString &password)
     temp.close();
     setMessage("Backup restored. Unlock with its password.");
     return true;
+}
+
+int KeyfishBackend::coverRemaining() const {
+    const quint64 now = quint64(QDateTime::currentMSecsSinceEpoch() / 1000);
+    int next = -1;
+    for (unsigned period : coverPeriods_) {
+        if (!period) continue;
+        quint64 remaining = period - (now % period);
+        if (remaining > 2147483647ULL) continue;
+        if (next < 0 || remaining < quint64(next)) next = int(remaining);
+    }
+    return next;
 }
