@@ -116,7 +116,7 @@ bool KeyfishBackend::importFile(const QString &path) {
         int duplicates = 0;
         for (const auto &e : imported.entries) {
             bool found = false;
-            for (const auto &old : next) if (old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) { found = true; break; }
+            for (const auto &old : next) if (old.label == e.label && old.issuer == e.issuer && old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) { found = true; break; }
             if (found) ++duplicates; else next.push_back(e);
         }
         if (!save(next)) { setMessage("Could not save imported entries; the vault is unchanged."); return false; }
@@ -161,7 +161,7 @@ bool KeyfishBackend::addUri(const QString &uri) {
     try {
         auto e = keyfish::parseTotpUri(uri.trimmed().toUtf8().toStdString());
         for (const auto &old : entries_)
-            if (old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) {
+            if (old.label == e.label && old.issuer == e.issuer && old.secret == e.secret && old.algorithm == e.algorithm && old.digits == e.digits && old.period == e.period) {
                 setMessage("This account is already in the vault."); return false;
             }
         auto next = entries_; next.push_back(e);
