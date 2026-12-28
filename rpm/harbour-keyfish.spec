@@ -1,6 +1,6 @@
 Name: harbour-keyfish
-Version: 0.0.1
-Release: 15
+Version: 0.1.0
+Release: 1
 Summary: Offline authenticator for Sailfish OS
 License: GPL-3.0-or-later
 Source0: %{name}-%{version}.tar.bz2
@@ -9,7 +9,7 @@ Requires: sailfishsilica-qt5
 Requires: qr-filter-qml-plugin
 
 %description
-Development preview of an offline authenticator.
+Beta release of an offline authenticator.
 
 %prep
 %setup -q
@@ -22,6 +22,7 @@ Development preview of an offline authenticator.
 make install INSTALL_ROOT=%{buildroot}
 
 %files
+%license COPYING
 %{_bindir}/harbour-keyfish
 %{_datadir}/harbour-keyfish/qml
 %{_datadir}/applications/harbour-keyfish.desktop
