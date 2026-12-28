@@ -14,6 +14,8 @@
 #include <QJsonParseError>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QTemporaryFile>
+#include <unistd.h>
 #include <openssl/crypto.h>
 #include <stdexcept>
 
@@ -182,5 +184,55 @@ bool KeyfishBackend::exportBackup() {
         setMessage("Backup failed; no existing file was replaced."); return false;
     }
     setMessage("Encrypted backup saved to " + destination);
+    return true;
+}
+
+bool KeyfishBackend::restoreBackup(const QString &path, const QString &password) {
+    if (unlocked_ || exists()) { setMessage("A vault already exists. Restore cannot replace it."); return false; }
+    QFile input(path);
+    if (!input.open(QIODevice::ReadOnly) || input.size() <= 0 || input.size() > 17*1024*1024) {
+        setMessage("Could not read backup."); return false;
+    }
+    const QByteArray encrypted = input.readAll();
+    if (input.error() != QFileDevice::NoError) { setMessage("Could not read backup."); return false; }
+    QByteArray pw = password.toUtf8();
+    try {
+        std::string raw = keyfish::openVault(std::string(encrypted.constData(), size_t(encrypted.size())), std::string(pw.constData(), size_t(pw.size())));
+        pw.fill(0);
+        QJsonParseError error;
+        const QJsonDocument doc = QJsonDocument::fromJson(QByteArray(raw.data(), int(raw.size())), &error);
+        if (!raw.empty()) OPENSSL_cleanse(&raw[0], raw.size());
+        if (error.error != QJsonParseError::NoError || !doc.isObject()) throw std::runtime_error("Invalid backup");
+        const QJsonObject root = doc.object();
+        if (root.value("version").toInt() != 1 || !root.value("entries").isArray()) throw std::runtime_error("Invalid backup");
+        for (const auto &v : root.value("entries").toArray()) {
+            if (!v.isObject()) throw std::runtime_error("Invalid entry");
+            const auto o = v.toObject();
+            const QByteArray secret = QByteArray::fromBase64(o.value("secret").toString().toLatin1());
+            const QString algorithm = o.value("algorithm").toString();
+            const int digits = o.value("digits").toInt();
+            const int period = o.value("period").toInt();
+            if (o.value("label").toString().isEmpty() || secret.isEmpty() || period <= 0 ||
+                digits < 6 || digits > 8 || (algorithm != "SHA1" && algorithm != "SHA256" && algorithm != "SHA512"))
+                throw std::runtime_error("Invalid entry");
+        }
+    } catch (const std::exception &) {
+        pw.fill(0); setMessage("Wrong password or invalid backup."); return false;
+    }
+    const QString directory = QFileInfo(vaultPath()).absolutePath();
+    if (!QDir().mkpath(directory)) { setMessage("Could not prepare vault directory."); return false; }
+    QTemporaryFile temp(directory + "/.keyfish-restore-XXXXXX");
+    temp.setAutoRemove(true);
+    if (!temp.open() || !temp.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) ||
+        temp.write(encrypted) != encrypted.size() || !temp.flush()) {
+        setMessage("Could not write restored vault."); return false;
+    }
+    const QByteArray source = QFile::encodeName(temp.fileName());
+    const QByteArray target = QFile::encodeName(vaultPath());
+    if (::link(source.constData(), target.constData()) != 0) {
+        setMessage("Could not restore; an existing vault will not be replaced."); return false;
+    }
+    temp.close();
+    setMessage("Backup restored. Unlock with its password.");
     return true;
 }
