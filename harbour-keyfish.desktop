@@ -7,4 +7,4 @@ Icon=harbour-keyfish
 [X-Sailjail]
 OrganizationName=uk.mikegreen
 ApplicationName=Keyfish
-Permissions=Documents;Downloads
+Permissions=Camera;Documents;Downloads
