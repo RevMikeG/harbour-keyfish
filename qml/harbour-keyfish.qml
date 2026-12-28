@@ -44,6 +44,55 @@ ApplicationWindow {
         }
     }
     Component {
+        id: aboutPage
+        Page {
+            allowedOrientations: Orientation.All
+            SilicaFlickable {
+                anchors.fill: parent
+                contentHeight: aboutContent.height
+                VerticalScrollDecorator {}
+                Column {
+                    id: aboutContent
+                    width: parent.width
+                    spacing: Theme.paddingLarge
+                    PageHeader { title: "About Keyfish" }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        font.pixelSize: Theme.fontSizeLarge
+                        text: "Keyfish"
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        color: Theme.highlightColor
+                        text: "Version 0.0.1 — development"
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        wrapMode: Text.Wrap
+                        text: "An offline authenticator for Sailfish OS. Generate time-based codes, import Proton Authenticator exports, and keep encrypted backups."
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        wrapMode: Text.Wrap
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: "Keyfish is under development. Keep a separate, secure backup of your accounts and recovery codes."
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Project on GitHub"
+                        onClicked: Qt.openUrlExternally("https://github.com/RevMikeG/harbour-keyfish")
+                    }
+                    Item { width: 1; height: Theme.paddingLarge }
+                }
+            }
+        }
+    }
+    Component {
         id: removeDialog
         Dialog {
             property int accountIndex: -1
@@ -183,9 +232,9 @@ ApplicationWindow {
                 contentHeight: content.height
                 VerticalScrollDecorator {}
                 PullDownMenu {
-                    visible: keyfish.unlocked
-                    MenuItem { text: "Lock"; onClicked: keyfish.lock() }
-                    MenuItem { text: "Manage accounts"; onClicked: pageStack.push(managePage) }
+                    MenuItem { text: "About"; onClicked: pageStack.push(aboutPage) }
+                    MenuItem { visible: keyfish.unlocked; text: "Lock"; onClicked: keyfish.lock() }
+                    MenuItem { visible: keyfish.unlocked; text: "Manage accounts"; onClicked: pageStack.push(managePage) }
                 }
                 Column {
                     id: content
