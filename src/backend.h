@@ -24,6 +24,7 @@ public:
     Q_INVOKABLE void lock();
     Q_INVOKABLE bool importFile(const QString &path);
     Q_INVOKABLE QVariantMap accountAt(int index) const;
+    Q_INVOKABLE int coverRemaining() const;
     Q_INVOKABLE void copyCode(int index);
     Q_INVOKABLE bool addUri(const QString &uri);
     Q_INVOKABLE bool removeAccount(int index);
@@ -36,6 +37,7 @@ private:
     bool save(const std::vector<keyfish::OtpEntry> &entries);
     void setMessage(const QString &message);
     std::vector<keyfish::OtpEntry> entries_;
+    std::vector<unsigned> coverPeriods_;
     QByteArray password_;
     bool unlocked_ = false;
     QString message_, copied_;
