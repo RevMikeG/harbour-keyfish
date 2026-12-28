@@ -18,9 +18,6 @@
 #include <stdexcept>
 
 KeyfishBackend::KeyfishBackend(QObject *parent) : QObject(parent) {
-    tick_.setInterval(1000);
-    connect(&tick_, &QTimer::timeout, this, &KeyfishBackend::changed);
-    tick_.start();
     clipboard_.setSingleShot(true);
     connect(&clipboard_, &QTimer::timeout, this, [this] {
         if (!copied_.isEmpty() && QGuiApplication::clipboard()->text() == copied_)
@@ -136,6 +133,11 @@ QVariantList KeyfishBackend::accounts() const {
         item.insert("remaining", int(e.period - now % e.period)); item.insert("period", int(e.period)); list.append(item);
     }
     return list;
+}
+QVariantMap KeyfishBackend::accountAt(int index) const {
+    const QVariantList values = accounts();
+    if (index < 0 || index >= values.size()) return QVariantMap();
+    return values.at(index).toMap();
 }
 void KeyfishBackend::copyCode(int index) {
     const QVariantList values = accounts();
