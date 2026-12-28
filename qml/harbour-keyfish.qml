@@ -128,18 +128,28 @@ ApplicationWindow {
                             confirmPassword.text = ""
                         }
                     }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        visible: !keyfish.unlocked && keyfish.exists
+                        wrapMode: Text.Wrap
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: "Restore is unavailable while a vault exists. Keyfish will not replace your vault."
+                    }
                     TextField {
                         id: backupPath
                         width: parent.width
-                        visible: !keyfish.unlocked && !keyfish.exists
+                        visible: !keyfish.unlocked
+                        enabled: !keyfish.exists
                         label: "Encrypted backup file path"
                         placeholderText: "/home/defaultuser/Downloads/keyfish-backup.kf"
                         inputMethodHints: Qt.ImhNoPredictiveText
                     }
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        visible: !keyfish.unlocked && !keyfish.exists
-                        enabled: backupPath.text.length > 0 && password.text.length > 0
+                        visible: !keyfish.unlocked
+                        enabled: !keyfish.exists && backupPath.text.length > 0 && password.text.length > 0
                         text: "Restore backup"
                         onClicked: {
                             keyfish.restoreBackup(backupPath.text, password.text)
