@@ -1,8 +1,9 @@
 Name: harbour-keyfish
 Version: 0.1.0
-Release: 2
+Release: 3
 Summary: Offline authenticator for Sailfish OS
-License: GPL-3.0-or-later
+License: GPLv3+
+URL: https://github.com/RevMikeG/harbour-keyfish
 Source0: %{name}-%{version}.tar.bz2
 BuildRequires: pkgconfig(sailfishapp) pkgconfig(Qt5Core) pkgconfig(Qt5Qml) pkgconfig(Qt5Quick) pkgconfig(openssl)
 Requires: sailfishsilica-qt5
@@ -20,9 +21,10 @@ Beta release of an offline authenticator.
 
 %install
 make install INSTALL_ROOT=%{buildroot}
+install -Dm644 COPYING %{buildroot}%{_datadir}/harbour-keyfish/COPYING
 
 %files
-%license COPYING
+%{_datadir}/harbour-keyfish/COPYING
 %{_bindir}/harbour-keyfish
 %{_datadir}/harbour-keyfish/qml
 %{_datadir}/applications/harbour-keyfish.desktop
@@ -31,3 +33,7 @@ make install INSTALL_ROOT=%{buildroot}
 %{_datadir}/icons/hicolor/108x108/apps/harbour-keyfish.png
 %{_datadir}/icons/hicolor/128x128/apps/harbour-keyfish.png
 %{_datadir}/icons/hicolor/172x172/apps/harbour-keyfish.png
+
+%changelog
+* Mon Dec 28 2026 Keyfish contributors - 0.1.0-3
+- Prepare beta packaging and standard Downloads paths.
