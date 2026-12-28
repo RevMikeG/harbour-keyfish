@@ -11,3 +11,10 @@ c++ -std=c++11 -Wall -Wextra -Werror src/vault.cpp tests/vault_test.cpp -lcrypto
 c++ -std=c++11 -fPIC -Wall -Wextra -Werror src/otpauth.cpp src/protonimport.cpp tests/protonimport_test.cpp $(pkg-config --cflags --libs Qt5Core) -o "$workdir/proton"
 "$workdir/proton"
 printf '%s\n' 'Proton JSON synthetic tests passed'
+
+/usr/lib64/qt5/bin/moc src/backend.h -o "$workdir/moc_backend.cpp"
+c++ -std=c++11 -fPIC -Wall -Wextra -Werror -Isrc \
+    src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp \
+    "$workdir/moc_backend.cpp" tests/backend_test.cpp \
+    $(pkg-config --cflags --libs Qt5Core Qt5Gui) -lcrypto -o "$workdir/backend"
+"$workdir/backend"
