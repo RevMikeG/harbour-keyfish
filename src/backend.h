@@ -14,6 +14,7 @@ class KeyfishBackend : public QObject {
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY changed)
 public:
     explicit KeyfishBackend(QObject *parent = nullptr);
+    Q_INVOKABLE QString downloadsUrl() const;
     bool exists() const;
     QString storagePath() const { return vaultPath(); }
     bool unlocked() const { return unlocked_; }
