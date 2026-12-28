@@ -23,6 +23,7 @@ public:
     Q_INVOKABLE bool unlock(const QString &password);
     Q_INVOKABLE void lock();
     Q_INVOKABLE bool importFile(const QString &path);
+    Q_INVOKABLE QVariantMap accountAt(int index) const;
     Q_INVOKABLE void copyCode(int index);
     Q_INVOKABLE bool addUri(const QString &uri);
     Q_INVOKABLE bool removeAccount(int index);
