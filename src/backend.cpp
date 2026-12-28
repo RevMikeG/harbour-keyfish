@@ -14,6 +14,7 @@
 #include <QJsonParseError>
 #include <QSaveFile>
 #include <QStandardPaths>
+#include <QUrl>
 #include <QTemporaryFile>
 #include <unistd.h>
 #include <openssl/crypto.h>
@@ -29,6 +30,9 @@ KeyfishBackend::KeyfishBackend(QObject *parent) : QObject(parent) {
 }
 QString KeyfishBackend::vaultPath() const {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/vault.kf";
+}
+QString KeyfishBackend::downloadsUrl() const {
+    return QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)).toString();
 }
 bool KeyfishBackend::exists() const { return QFileInfo::exists(vaultPath()); }
 void KeyfishBackend::setMessage(const QString &s) { message_ = s; emit changed(); }
