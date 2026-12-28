@@ -93,6 +93,82 @@ ApplicationWindow {
             }
         }
     }
+    Component {
+        id: managePage
+        Page {
+            allowedOrientations: Orientation.All
+            SilicaFlickable {
+                anchors.fill: parent
+                contentHeight: manageContent.height
+                VerticalScrollDecorator {}
+                Column {
+                    id: manageContent
+                    width: parent.width
+                    spacing: Theme.paddingMedium
+                    PageHeader { title: "Manage accounts" }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        color: Theme.highlightColor
+                        visible: keyfish.message.length > 0
+                        wrapMode: Text.Wrap
+                        text: keyfish.message
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        text: "Scan setup QR code"
+                        onClicked: pageStack.push(Qt.resolvedUrl("QrScanPage.qml"))
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        text: "Save encrypted backup"
+                        onClicked: keyfish.exportBackup()
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        text: "Choose Proton export"
+                        onClicked: pageStack.push(filePicker)
+                    }
+                    TextField {
+                        id: manualUri
+                        width: parent.width
+                        visible: keyfish.unlocked
+                        label: "TOTP setup URI"
+                        placeholderText: "otpauth://totp/..."
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        enabled: manualUri.text.length > 0
+                        text: "Add account"
+                        onClicked: if (keyfish.addUri(manualUri.text)) manualUri.text = ""
+                    }
+                    TextField {
+                        id: importPath
+                        width: parent.width
+                        visible: keyfish.unlocked
+                        label: "Proton export file path"
+                        placeholderText: "/home/defaultuser/Downloads/export.json"
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        enabled: importPath.text.length > 0
+                        text: "Import Proton JSON"
+                        onClicked: keyfish.importFile(importPath.text)
+                    }
+
+                    Item { width: 1; height: Theme.paddingLarge }
+                }
+            }
+        }
+    }
     initialPage: Component {
         Page {
             id: page
@@ -109,6 +185,7 @@ ApplicationWindow {
                 PullDownMenu {
                     visible: keyfish.unlocked
                     MenuItem { text: "Lock"; onClicked: keyfish.lock() }
+                    MenuItem { text: "Manage accounts"; onClicked: pageStack.push(managePage) }
                 }
                 Column {
                     id: content
@@ -316,55 +393,6 @@ ApplicationWindow {
                                 }
                             }
                         }
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        text: "Scan setup QR code"
-                        onClicked: pageStack.push(Qt.resolvedUrl("QrScanPage.qml"))
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        text: "Save encrypted backup"
-                        onClicked: keyfish.exportBackup()
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        text: "Choose Proton export"
-                        onClicked: pageStack.push(filePicker)
-                    }
-                    TextField {
-                        id: manualUri
-                        width: parent.width
-                        visible: keyfish.unlocked
-                        label: "TOTP setup URI"
-                        placeholderText: "otpauth://totp/..."
-                        echoMode: TextInput.Password
-                        inputMethodHints: Qt.ImhNoPredictiveText
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        enabled: manualUri.text.length > 0
-                        text: "Add account"
-                        onClicked: if (keyfish.addUri(manualUri.text)) manualUri.text = ""
-                    }
-                    TextField {
-                        id: importPath
-                        width: parent.width
-                        visible: keyfish.unlocked
-                        label: "Proton export file path"
-                        placeholderText: "/home/defaultuser/Downloads/export.json"
-                        inputMethodHints: Qt.ImhNoPredictiveText
-                    }
-                    Button {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        visible: keyfish.unlocked
-                        enabled: importPath.text.length > 0
-                        text: "Import Proton JSON"
-                        onClicked: keyfish.importFile(importPath.text)
                     }
                     Item { width: 1; height: Theme.paddingLarge }
                 }
