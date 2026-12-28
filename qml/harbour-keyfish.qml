@@ -139,6 +139,12 @@ ApplicationWindow {
                         BackgroundItem {
                             id: card
                             property var account: modelData
+                            Timer {
+                                interval: 1000
+                                running: keyfish.unlocked
+                                repeat: true
+                                onTriggered: card.account = keyfish.accountAt(index)
+                            }
                             width: content.width - 2*Theme.horizontalPageMargin
                             x: Theme.horizontalPageMargin
                             height: cardBody.height + 2*Theme.paddingMedium
