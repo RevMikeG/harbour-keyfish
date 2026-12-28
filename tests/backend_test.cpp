@@ -1,0 +1,54 @@
+#include "../src/backend.h"
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QStandardPaths>
+#include <QTemporaryDir>
+#include <cassert>
+#include <iostream>
+
+int main(int argc, char **argv) {
+    QTemporaryDir root;
+    assert(root.isValid());
+    qputenv("XDG_DATA_HOME", root.path().toUtf8());
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setOrganizationName("keyfish-test");
+    QCoreApplication::setApplicationName("isolated");
+    const QString data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    assert(QDir::cleanPath(data).startsWith(QDir::cleanPath(root.path()) + "/"));
+    const QString password = "synthetic test password";
+    const QString exportPath = root.path() + "/synthetic.json";
+    QFile input(exportPath);
+    assert(input.open(QIODevice::WriteOnly));
+    const QByteArray json = R"({"version":1,"entries":[
+      {"content":{"uri":"otpauth://totp/Example%3Afirst?secret=MY======&issuer=Example"}},
+      {"content":{"uri":"otpauth://totp/Example%3Asecond?secret=MY======&issuer=Example"}},
+      {"content":{"uri":"otpauth://hotp/unsupported?secret=MY======"}}
+    ]})";
+    assert(input.write(json) == json.size()); input.close();
+    KeyfishBackend original;
+    assert(!original.exists());
+    assert(original.create(password));
+    assert(original.importFile(exportPath));
+    assert(original.accounts().size() == 2);
+    assert(original.importFile(exportPath));
+    assert(original.accounts().size() == 2);
+    original.lock();
+    assert(!original.unlock("wrong password"));
+    assert(original.unlock(password));
+    assert(original.accounts().size() == 2);
+    original.lock();
+    const QString vault = data + "/vault.kf";
+    const QString backup = root.path() + "/backup.kf";
+    assert(QFile::copy(vault, backup));
+    KeyfishBackend restore;
+    assert(!restore.restoreBackup(backup, password));
+    assert(QFile::rename(vault, root.path() + "/original.kf"));
+    assert(!restore.restoreBackup(backup, "wrong password"));
+    assert(!restore.exists());
+    assert(restore.restoreBackup(backup, password));
+    assert(restore.unlock(password));
+    assert(restore.accounts().size() == 2);
+    restore.lock();
+    std::cout << "Isolated import and restore tests passed\n";
+}
