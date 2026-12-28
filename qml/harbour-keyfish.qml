@@ -118,7 +118,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 header: PageHeader { title: "Choose export" }
                 model: FolderListModel {
-                    folder: "file:///home/defaultuser/Downloads"
+                    folder: keyfish.downloadsUrl()
                     nameFilters: ["*.json", "*.json.txt"]
                     showDirs: false
                     showDotAndDotDot: false
@@ -202,7 +202,7 @@ ApplicationWindow {
                         width: parent.width
                         visible: keyfish.unlocked
                         label: "Proton export file path"
-                        placeholderText: "/home/defaultuser/Downloads/export.json"
+                        placeholderText: "Path to Proton export"
                         inputMethodHints: Qt.ImhNoPredictiveText
                     }
                     Button {
@@ -294,7 +294,7 @@ ApplicationWindow {
                         visible: !keyfish.unlocked
                         enabled: !keyfish.exists
                         label: "Encrypted backup file path"
-                        placeholderText: "/home/defaultuser/Downloads/keyfish-backup.kf"
+                        placeholderText: "Path to encrypted backup"
                         inputMethodHints: Qt.ImhNoPredictiveText
                     }
                     Button {
