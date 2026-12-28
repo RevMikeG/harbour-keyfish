@@ -121,34 +121,39 @@ bool KeyfishBackend::importFile(const QString &path) {
         }
         if (!save(next)) { setMessage("Could not save imported entries; the vault is unchanged."); return false; }
         int added = int(next.size() - entries_.size()); entries_ = next;
-        setMessage(QString("Imported %1; skipped %2 duplicates and %3 invalid or unsupported entries.").arg(added).arg(duplicates).arg(imported.errors.size()));
+        QString summary = QString("Imported %1; skipped %2 duplicates and %3 invalid or unsupported entries.").arg(added).arg(duplicates).arg(imported.errors.size());
+        if (!imported.errors.isEmpty()) {
+            summary += "\n" + imported.errors.mid(0, 10).join("\n");
+            if (imported.errors.size() > 10) summary += QString("\n%1 more entries skipped.").arg(imported.errors.size() - 10);
+        }
+        setMessage(summary);
         return true;
     } catch (const std::exception &) { setMessage("Invalid or unsupported Proton export. Use an unencrypted version 1 export."); return false; }
 }
+QVariantMap KeyfishBackend::accountAt(int index) const {
+    if (!unlocked_ || index < 0 || size_t(index) >= entries_.size()) return QVariantMap();
+    const auto &e = entries_[size_t(index)];
+    const quint64 now = quint64(QDateTime::currentMSecsSinceEpoch() / 1000);
+    QVariantMap item;
+    item.insert("label", QString::fromUtf8(e.label.data(), int(e.label.size())));
+    item.insert("issuer", QString::fromUtf8(e.issuer.data(), int(e.issuer.size())));
+    try { item.insert("code", QString::fromStdString(keyfish::totp(e.secret, now, e.period, e.digits, e.algorithm))); }
+    catch (const std::exception &) { item.insert("code", QString("Error")); }
+    try { item.insert("nextCode", QString::fromStdString(keyfish::totp(e.secret, now + e.period, e.period, e.digits, e.algorithm))); }
+    catch (const std::exception &) { item.insert("nextCode", QString("Error")); }
+    item.insert("remaining", int(e.period - now % e.period));
+    item.insert("period", int(e.period));
+    return item;
+}
 QVariantList KeyfishBackend::accounts() const {
-    QVariantList list; if (!unlocked_) return list;
-    const quint64 now = quint64((QDateTime::currentMSecsSinceEpoch() / 1000));
-    for (const auto &e : entries_) {
-        QVariantMap item;
-        item.insert("label", QString::fromUtf8(e.label.data(), int(e.label.size())));
-        item.insert("issuer", QString::fromUtf8(e.issuer.data(), int(e.issuer.size())));
-        try { item.insert("code", QString::fromStdString(keyfish::totp(e.secret, now, e.period, e.digits, e.algorithm))); }
-        catch (const std::exception &) { item.insert("code", QString("Error")); }
-        try { item.insert("nextCode", QString::fromStdString(keyfish::totp(e.secret, now + e.period, e.period, e.digits, e.algorithm))); }
-        catch (const std::exception &) { item.insert("nextCode", QString("Error")); }
-        item.insert("remaining", int(e.period - now % e.period)); item.insert("period", int(e.period)); list.append(item);
-    }
+    QVariantList list;
+    if (!unlocked_) return list;
+    for (size_t i = 0; i < entries_.size(); ++i) list.append(accountAt(int(i)));
     return list;
 }
-QVariantMap KeyfishBackend::accountAt(int index) const {
-    const QVariantList values = accounts();
-    if (index < 0 || index >= values.size()) return QVariantMap();
-    return values.at(index).toMap();
-}
 void KeyfishBackend::copyCode(int index) {
-    const QVariantList values = accounts();
-    if (index < 0 || index >= values.size()) return;
-    const QVariantMap item = values.at(index).toMap();
+    const QVariantMap item = accountAt(index);
+    if (item.isEmpty()) return;
     copied_ = item.value("code").toString();
     if (copied_ == "Error" || copied_.isEmpty()) { copied_.clear(); return; }
     QGuiApplication::clipboard()->setText(copied_);
