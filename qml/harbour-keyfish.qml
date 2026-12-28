@@ -128,6 +128,25 @@ ApplicationWindow {
                             confirmPassword.text = ""
                         }
                     }
+                    TextField {
+                        id: backupPath
+                        width: parent.width
+                        visible: !keyfish.unlocked && !keyfish.exists
+                        label: "Encrypted backup file path"
+                        placeholderText: "/home/defaultuser/Downloads/keyfish-backup.kf"
+                        inputMethodHints: Qt.ImhNoPredictiveText
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: !keyfish.unlocked && !keyfish.exists
+                        enabled: backupPath.text.length > 0 && password.text.length > 0
+                        text: "Restore backup"
+                        onClicked: {
+                            keyfish.restoreBackup(backupPath.text, password.text)
+                            password.text = ""
+                            confirmPassword.text = ""
+                        }
+                    }
                     SearchField {
                         id: search
                         width: parent.width
