@@ -244,7 +244,12 @@ bool KeyfishBackend::restoreBackup(const QString &path, const QString &password)
 int KeyfishBackend::coverRemaining() const {
     const quint64 now = quint64(QDateTime::currentMSecsSinceEpoch() / 1000);
     int next = -1;
-    for (unsigned period : coverPeriods_) {
+    std::vector<unsigned> periods = coverPeriods_;
+    if (unlocked_) {
+        periods.clear();
+        for (const auto &entry : entries_) periods.push_back(entry.period);
+    }
+    for (unsigned period : periods) {
         if (!period) continue;
         quint64 remaining = period - (now % period);
         if (remaining > 2147483647ULL) continue;
