@@ -66,7 +66,7 @@ ApplicationWindow {
                         x: Theme.horizontalPageMargin
                         width: parent.width - 2*x
                         color: Theme.highlightColor
-                        text: "Version 0.0.1 — development"
+                        text: "Version 0.1.0 — beta"
                     }
                     Label {
                         x: Theme.horizontalPageMargin
@@ -247,14 +247,7 @@ ApplicationWindow {
                         color: Theme.highlightColor
                         wrapMode: Text.Wrap
                         font.pixelSize: Theme.fontSizeSmall
-                        text: "Development preview — use test accounts only."
-                    }
-                    Label {
-                        x: Theme.horizontalPageMargin
-                        width: parent.width - 2*x
-                        wrapMode: Text.WrapAnywhere
-                        font.pixelSize: Theme.fontSizeExtraSmall
-                        text: "Vault location: " + keyfish.storagePath + " (" + (keyfish.exists ? "found" : "not found") + ")"
+                        text: "Beta version"
                     }
                     Label {
                         x: Theme.horizontalPageMargin
