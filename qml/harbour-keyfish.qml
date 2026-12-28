@@ -320,6 +320,12 @@ ApplicationWindow {
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: keyfish.unlocked
+                        text: "Scan setup QR code"
+                        onClicked: pageStack.push(Qt.resolvedUrl("QrScanPage.qml"))
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
                         text: "Save encrypted backup"
                         onClicked: keyfish.exportBackup()
                     }
