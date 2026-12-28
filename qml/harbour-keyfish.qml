@@ -244,14 +244,6 @@ ApplicationWindow {
                     Label {
                         x: Theme.horizontalPageMargin
                         width: parent.width - 2*x
-                        color: Theme.highlightColor
-                        wrapMode: Text.Wrap
-                        font.pixelSize: Theme.fontSizeSmall
-                        text: "Beta version"
-                    }
-                    Label {
-                        x: Theme.horizontalPageMargin
-                        width: parent.width - 2*x
                         visible: keyfish.message.length > 0
                         wrapMode: Text.Wrap
                         color: Theme.highlightColor
