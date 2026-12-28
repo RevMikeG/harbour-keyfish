@@ -1,6 +1,6 @@
 Name: harbour-keyfish
 Version: 0.0.1
-Release: 9
+Release: 10
 Summary: Offline authenticator for Sailfish OS
 License: GPL-3.0-or-later
 Source0: %{name}-%{version}.tar.bz2
@@ -24,3 +24,8 @@ make install INSTALL_ROOT=%{buildroot}
 %{_bindir}/harbour-keyfish
 %{_datadir}/harbour-keyfish/qml
 %{_datadir}/applications/harbour-keyfish.desktop
+
+%{_datadir}/icons/hicolor/86x86/apps/harbour-keyfish.png
+%{_datadir}/icons/hicolor/108x108/apps/harbour-keyfish.png
+%{_datadir}/icons/hicolor/128x128/apps/harbour-keyfish.png
+%{_datadir}/icons/hicolor/172x172/apps/harbour-keyfish.png
