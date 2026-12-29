@@ -20,16 +20,21 @@ bool derive(const std::string &pin, const unsigned char *salt, unsigned char *re
 }
 QuickAccess::QuickAccess(Clock clock) : clock_(std::move(clock)) {}
 QuickAccess::~QuickAccess() { clear(); }
-void QuickAccess::clear() {
+void QuickAccess::clearCredential() {
     if (!credential_.empty()) OPENSSL_cleanse(credential_.data(), credential_.size());
     credential_.clear();
+    deadline_ = 0;
+}
+void QuickAccess::clear() {
+    clearCredential();
+    configured_ = false;
     OPENSSL_cleanse(salt_.data(), salt_.size());
     OPENSSL_cleanse(verifier_.data(), verifier_.size());
     deadline_ = 0; failures_ = 0;
 }
 bool QuickAccess::enabled() {
     if (!deadline_) return false;
-    if (clock_() >= deadline_) { clear(); return false; }
+    if (clock_() >= deadline_) { clearCredential(); return false; }
     return true;
 }
 bool QuickAccess::enroll(const std::string &pin, const std::vector<unsigned char> &credential) {
@@ -39,7 +44,7 @@ bool QuickAccess::enroll(const std::string &pin, const std::vector<unsigned char
     std::array<unsigned char,16> salt;
     std::array<unsigned char,32> verifier;
     if (RAND_bytes(salt.data(), int(salt.size())) != 1 || !derive(pin, salt.data(), verifier.data())) return false;
-    clear(); salt_ = salt; verifier_ = verifier; credential_ = credential; deadline_ = now + window;
+    clear(); salt_ = salt; verifier_ = verifier; credential_ = credential; deadline_ = now + window; configured_ = true;
     OPENSSL_cleanse(verifier.data(), verifier.size());
     return true;
 }
@@ -53,4 +58,15 @@ bool QuickAccess::unlock(const std::string &pin, std::vector<unsigned char> &cre
     OPENSSL_cleanse(candidate.data(), candidate.size());
     if (!ok) { if (++failures_ >= 5) clear(); return false; }
     failures_ = 0; credential = credential_; return true;
+}
+
+bool QuickAccess::reactivate(const std::vector<unsigned char> &credential) {
+    if (!configured_ || credential.empty()) return false;
+    const auto now = clock_();
+    if (now > std::numeric_limits<std::uint64_t>::max() - window) return false;
+    clearCredential();
+    credential_ = credential;
+    deadline_ = now + window;
+    failures_ = 0;
+    return true;
 }
