@@ -17,9 +17,13 @@ public:
     bool enroll(const std::string &pin, const std::vector<unsigned char> &verifiedCredential);
     bool unlock(const std::string &pin, std::vector<unsigned char> &credential);
     bool enabled();
+    bool configured() const { return configured_; }
+    bool reactivate(const std::vector<unsigned char> &verifiedCredential);
     void clear();
 private:
+    void clearCredential();
     Clock clock_;
+    bool configured_ = false;
     std::uint64_t deadline_ = 0;
     unsigned failures_ = 0;
     std::array<unsigned char,16> salt_ = {};
