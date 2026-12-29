@@ -12,6 +12,8 @@ int main() {
     assert(gate.unlock("123456", out));
     now = 100 + 8 * 60 * 60;
     assert(!gate.unlock("123456", out) && out.empty() && !gate.enabled());
+    assert(gate.configured() && gate.reactivate(key));
+    assert(gate.unlock("123456", out) && out == key);
     assert(gate.enroll("123456", key));
     for (int i = 0; i < 5; ++i) assert(!gate.unlock("000000", out));
     assert(!gate.enabled() && !gate.unlock("123456", out));
