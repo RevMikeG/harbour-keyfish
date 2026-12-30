@@ -28,3 +28,9 @@ icon172.path = /usr/share/icons/hicolor/172x172/apps
 icon172.files = icons/172x172/harbour-keyfish.png
 INSTALLS += icon172
 DISTFILES += icons/172x172/harbour-keyfish.png
+
+# Experimental in-memory quick access user service
+quickunit.path = /usr/lib/systemd/user
+quickunit.files = systemd/harbour-keyfish-quick.service
+INSTALLS += quickunit
+DISTFILES += systemd/harbour-keyfish-quick.service
