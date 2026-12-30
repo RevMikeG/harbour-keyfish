@@ -1,5 +1,6 @@
 #include "backend.h"
 #include "quickservice.h"
+#include "quickprobe.h"
 #include <cstring>
 #include <sailfishapp.h>
 #include <QGuiApplication>
@@ -12,6 +13,8 @@
 #include <sys/resource.h>
 
 int main(int argc, char *argv[]) {
+    if (argc == 2 && std::strcmp(argv[1], "--quick-probe") == 0)
+        return keyfishQuickProbeMain(argc, argv);
     if (argc == 2 && std::strcmp(argv[1], "--quick-service") == 0)
         return keyfishQuickServiceMain(argc, argv);
     struct rlimit limit = {0, 0};
