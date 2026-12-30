@@ -1,4 +1,6 @@
 #include "backend.h"
+#include "quickservice.h"
+#include <cstring>
 #include <sailfishapp.h>
 #include <QGuiApplication>
 #include <QQmlContext>
@@ -10,6 +12,8 @@
 #include <sys/resource.h>
 
 int main(int argc, char *argv[]) {
+    if (argc == 2 && std::strcmp(argv[1], "--quick-service") == 0)
+        return keyfishQuickServiceMain(argc, argv);
     struct rlimit limit = {0, 0};
     setrlimit(RLIMIT_CORE, &limit);
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
