@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
+#include <QJsonObject>
+class QLocalSocket;
 #include <vector>
 
 class KeyfishBackend : public QObject {
@@ -10,6 +12,9 @@ class KeyfishBackend : public QObject {
     Q_PROPERTY(bool exists READ exists NOTIFY changed)
     Q_PROPERTY(QString storagePath READ storagePath CONSTANT)
     Q_PROPERTY(bool unlocked READ unlocked NOTIFY changed)
+    Q_PROPERTY(bool quickConfigured READ quickConfigured NOTIFY changed)
+    Q_PROPERTY(bool quickAvailable READ quickAvailable NOTIFY changed)
+    Q_PROPERTY(bool quickBusy READ quickBusy NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QVariantList accounts READ accounts NOTIFY changed)
 public:
@@ -18,11 +23,17 @@ public:
     bool exists() const;
     QString storagePath() const { return vaultPath(); }
     bool unlocked() const { return unlocked_; }
+    bool quickConfigured() const { return quickConfigured_; }
+    bool quickAvailable() const { return quickAvailable_; }
+    bool quickBusy() const { return quickBusy_; }
     QString message() const { return message_; }
     QVariantList accounts() const;
     Q_INVOKABLE bool create(const QString &password);
     Q_INVOKABLE bool unlock(const QString &password);
     Q_INVOKABLE void lock();
+    Q_INVOKABLE void setupQuick(const QString &pin, const QString &password);
+    Q_INVOKABLE void unlockQuick(const QString &pin);
+    Q_INVOKABLE void disableQuick();
     Q_INVOKABLE bool importFile(const QString &path);
     Q_INVOKABLE QVariantMap accountAt(int index) const;
     Q_INVOKABLE int coverRemaining() const;
@@ -36,11 +47,18 @@ signals:
 private:
     QString vaultPath() const;
     bool save(const std::vector<keyfish::OtpEntry> &entries);
+    bool unlockInternal(const QString &password, bool fullAuthentication);
+    void quickRequest(const QJsonObject &request, bool announce);
+    void quickStatus();
     void setMessage(const QString &message);
     std::vector<keyfish::OtpEntry> entries_;
     std::vector<unsigned> coverPeriods_;
     QByteArray password_;
     bool unlocked_ = false;
+    bool quickConfigured_ = false, quickAvailable_ = false, quickBusy_ = false;
+    QLocalSocket *quickSocket_ = nullptr;
+    QByteArray quickBuffer_;
+    QTimer quickPoll_;
     QString message_, copied_;
     QTimer tick_, clipboard_;
 };
