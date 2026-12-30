@@ -2,7 +2,12 @@
 #include "protonimport.h"
 #include "totp.h"
 #include "vault.h"
+#include "quickclient.h"
 #include <QClipboard>
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
@@ -27,6 +32,48 @@ KeyfishBackend::KeyfishBackend(QObject *parent) : QObject(parent) {
             QGuiApplication::clipboard()->clear();
         copied_.clear();
     });
+    quickClient_ = new QuickClient(this);
+    connect(quickClient_, &QuickClient::failed, this, [this](const QString &error) {
+        const bool announce = quickAnnounce_;
+        quickBusy_ = false; quickAction_.clear();
+        quickReady_ = false; quickAvailable_ = false; quickConfigured_ = false;
+        if (announce) message_ = error + " Use the vault password.";
+        emit changed();
+    });
+    connect(quickClient_, &QuickClient::finished, this, [this](const QJsonObject &result) {
+        const QString action = quickAction_;
+        const bool announce = quickAnnounce_;
+        quickBusy_ = false; quickAction_.clear();
+        if (!result.value("ok").toBool()) {
+            if (announce) message_ = "Quick access failed or expired. Use the vault password.";
+            emit changed();
+            if (action != "status") QTimer::singleShot(0, this, [this]() { quickStatus(); });
+            return;
+        }
+        if (action == "status") {
+            if (!result.value("configured").isBool() || !result.value("available").isBool()) {
+                quickReady_ = quickConfigured_ = quickAvailable_ = false;
+            } else {
+                quickReady_ = true;
+                quickConfigured_ = result.value("configured").toBool();
+                quickAvailable_ = result.value("available").toBool();
+            }
+        } else if (action == "unlock") {
+            QString password = result.value("password").toString();
+            if (password.isEmpty() || !unlockInternal(password, false))
+                message_ = "Quick access failed. Use the vault password.";
+            password.clear();
+        } else {
+            if (announce) message_ = action == "setup" ? "Quick access enabled." :
+                                     action == "disable" ? "Quick access disabled." : "Quick access renewed.";
+            QTimer::singleShot(0, this, [this]() { quickStatus(); });
+        }
+        emit changed();
+    });
+    quickPoll_.setInterval(15000);
+    connect(&quickPoll_, &QTimer::timeout, this, [this]() { quickStatus(); });
+    quickPoll_.start();
+    QTimer::singleShot(0, this, [this]() { quickStatus(); });
 }
 QString KeyfishBackend::vaultPath() const {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/vault.kf";
@@ -70,6 +117,9 @@ bool KeyfishBackend::create(const QString &password) {
     unlocked_ = true; setMessage("Vault created."); return true;
 }
 bool KeyfishBackend::unlock(const QString &password) {
+    return unlockInternal(password, true);
+}
+bool KeyfishBackend::unlockInternal(const QString &password, bool fullAuthentication) {
     if (unlocked_) return true;
     QFile file(vaultPath());
     if (!file.open(QIODevice::ReadOnly) || file.size() > 17*1024*1024) { setMessage("Could not read vault."); return false; }
@@ -96,7 +146,10 @@ bool KeyfishBackend::unlock(const QString &password) {
             if (e.label.empty() || e.secret.empty() || e.period == 0 || e.digits < 6 || e.digits > 8 || (e.algorithm != "SHA1" && e.algorithm != "SHA256" && e.algorithm != "SHA512")) throw std::runtime_error("Invalid entry");
             loaded.push_back(e);
         }
-        entries_ = loaded; password_ = pw; unlocked_ = true; setMessage("Vault unlocked."); return true;
+        entries_ = loaded; password_ = pw; unlocked_ = true; setMessage("Vault unlocked.");
+        if (fullAuthentication && quickConfigured_ && quickReady_ && !quickBusy_)
+            quickRequest("reauth", QJsonObject{{"kind","reauth"},{"password",password}}, false);
+        return true;
     } catch (const std::exception &) { setMessage("Wrong password or damaged vault."); return false; }
 }
 void KeyfishBackend::lock() {
@@ -265,4 +318,49 @@ int KeyfishBackend::coverRemaining() const {
         if (next < 0 || remaining < quint64(next)) next = int(remaining);
     }
     return next;
+}
+
+void KeyfishBackend::quickRequest(const QString &kind, const QJsonObject &request, bool announce) {
+    if (quickBusy_) return;
+    quickAction_ = kind; quickAnnounce_ = announce; quickBusy_ = true; emit changed();
+    const QString socket = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/quick.sock";
+    if (!quickClient_->request(socket, request)) {
+        quickBusy_ = false; quickAction_.clear();
+        if (announce) message_ = "Quick access is unavailable. Use the vault password.";
+        emit changed();
+    }
+}
+void KeyfishBackend::quickStatus() {
+    if (!quickBusy_) quickRequest("status", QJsonObject{{"kind","status"}}, false);
+}
+void KeyfishBackend::prepareQuick() {
+    if (!unlocked_ || quickBusy_) return;
+    quickBusy_ = true; emit changed();
+    QDBusMessage call = QDBusMessage::createMethodCall("org.freedesktop.systemd1", "/org/freedesktop/systemd1",
+                                                        "org.freedesktop.systemd1.Manager", "StartUnit");
+    call << QStringLiteral("harbour-keyfish-quick.service") << QStringLiteral("replace");
+    auto *watcher = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call), this);
+    connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher]() {
+        QDBusPendingReply<QDBusObjectPath> result = *watcher;
+        watcher->deleteLater();
+        if (result.isError()) {
+            quickBusy_ = false; setMessage("Could not start the quick access service."); return;
+        }
+        QTimer::singleShot(1000, this, [this]() {
+            quickBusy_ = false;
+            quickRequest("status", QJsonObject{{"kind","status"}}, true);
+        });
+    });
+}
+void KeyfishBackend::setupQuick(const QString &pin, const QString &password) {
+    if (!unlocked_ || !quickReady_ || quickBusy_ || pin.size() != 6 || password.isEmpty()) return;
+    quickRequest("setup", QJsonObject{{"kind","setup"},{"pin",pin},{"password",password}}, true);
+}
+void KeyfishBackend::unlockQuick(const QString &pin) {
+    if (unlocked_ || !quickAvailable_ || quickBusy_ || pin.size() != 6) return;
+    quickRequest("unlock", QJsonObject{{"kind","unlock"},{"pin",pin}}, true);
+}
+void KeyfishBackend::disableQuick() {
+    if (!unlocked_ || !quickConfigured_ || quickBusy_) return;
+    quickRequest("disable", QJsonObject{{"kind","disable"}}, true);
 }
