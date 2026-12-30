@@ -1,6 +1,8 @@
 #include "quickidentity.h"
 #include <QByteArray>
 #include <QDBusConnection>
+#include <QDBusArgument>
+#include <QDBusMetaType>
 #include <QDBusMessage>
 #include <QDBusObjectPath>
 #include <QDBusVariant>
@@ -72,8 +74,15 @@ bool keyfishTrustedQuickService(QLocalSocket *socket) {
     const QVariant reload = property(bus, path, unit, QStringLiteral("NeedDaemonReload"));
     const QVariant dropins = property(bus, path, unit, QStringLiteral("DropInPaths"));
     if (!mainPid.isValid() || !fragment.isValid() || !load.isValid() || !active.isValid() ||
-        !reload.isValid() || !dropins.isValid() || !dropins.canConvert<QStringList>()) return false;
+        !reload.isValid() || !dropins.isValid()) return false;
+    QStringList overrides;
+    if (dropins.userType() == qMetaTypeId<QDBusArgument>())
+        overrides = qdbus_cast<QStringList>(dropins.value<QDBusArgument>());
+    else if (dropins.canConvert<QStringList>())
+        overrides = dropins.toStringList();
+    else
+        return false;
     return mainPid.toUInt() == static_cast<uint>(peer.pid) && fragment.toString() == QString::fromLatin1(unitPath) &&
         load.toString() == QStringLiteral("loaded") && active.toString() == QStringLiteral("active") &&
-        !reload.toBool() && dropins.toStringList().isEmpty();
+        !reload.toBool() && overrides.isEmpty();
 }
