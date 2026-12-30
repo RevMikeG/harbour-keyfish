@@ -25,6 +25,7 @@ install -Dm644 COPYING %{buildroot}%{_datadir}/harbour-keyfish/COPYING
 
 %files
 %{_datadir}/harbour-keyfish/COPYING
+/usr/lib/systemd/user/harbour-keyfish-quick.service
 %{_bindir}/harbour-keyfish
 %{_datadir}/harbour-keyfish/qml
 %{_datadir}/applications/harbour-keyfish.desktop
