@@ -13,10 +13,11 @@ c++ -std=c++11 -fPIC -Wall -Wextra -Werror src/otpauth.cpp src/protonimport.cpp 
 printf '%s\n' 'Proton JSON synthetic tests passed'
 
 "$(qmake -qt=5 -query QT_HOST_BINS)/moc" src/backend.h -o "$workdir/moc_backend.cpp"
+"$(qmake -qt=5 -query QT_HOST_BINS)/moc" src/quickclient.h -o "$workdir/moc_quickclient.cpp"
 c++ -std=c++11 -fPIC -Wall -Wextra -Werror -Wno-error=deprecated-copy -Isrc \
-    src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp \
-    "$workdir/moc_backend.cpp" tests/backend_test.cpp \
-    $(pkg-config --cflags --libs Qt5Core Qt5Gui) -lcrypto -o "$workdir/backend"
+    src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp src/quickclient.cpp src/quickidentity.cpp \
+    "$workdir/moc_backend.cpp" "$workdir/moc_quickclient.cpp" tests/backend_test.cpp \
+    $(pkg-config --cflags --libs Qt5Core Qt5Gui Qt5Network Qt5DBus) -lcrypto -o "$workdir/backend"
 "$workdir/backend"
 
 c++ -std=c++11 -Wall -Wextra -Werror src/quickaccess.cpp tests/quickaccess_test.cpp -lcrypto -o "$workdir/quickaccess"
