@@ -5,7 +5,7 @@ Summary: Offline authenticator for Sailfish OS
 License: GPLv3+
 URL: https://github.com/RevMikeG/harbour-keyfish
 Source0: %{name}-%{version}.tar.bz2
-BuildRequires: pkgconfig(sailfishapp) pkgconfig(Qt5Core) pkgconfig(Qt5Qml) pkgconfig(Qt5Quick) pkgconfig(openssl)
+BuildRequires: pkgconfig(sailfishapp) pkgconfig(Qt5Core) pkgconfig(Qt5DBus) pkgconfig(Qt5Qml) pkgconfig(Qt5Quick) pkgconfig(openssl)
 Requires: sailfishsilica-qt5
 Requires: qr-filter-qml-plugin
 
