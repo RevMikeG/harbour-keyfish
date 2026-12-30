@@ -1,6 +1,6 @@
 Name: harbour-keyfish
 Version: 0.1.0
-Release: 3
+Release: 4
 Summary: Offline authenticator for Sailfish OS
 License: GPLv3+
 URL: https://github.com/RevMikeG/harbour-keyfish
