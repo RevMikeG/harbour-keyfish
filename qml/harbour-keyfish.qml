@@ -163,6 +163,71 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                         text: keyfish.message
                     }
+                    SectionHeader { text: "Quick access" }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        wrapMode: Text.Wrap
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: "Use a six-digit PIN for eight hours after entering your vault password. Quick access must be set up again after its service stops."
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked && !keyfish.quickReady
+                        enabled: !keyfish.quickBusy
+                        text: "Start quick access"
+                        onClicked: keyfish.prepareQuick()
+                    }
+                    TextField {
+                        id: setupPassword
+                        width: parent.width
+                        visible: keyfish.unlocked && keyfish.quickReady && !keyfish.quickConfigured
+                        label: "Vault password"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    }
+                    TextField {
+                        id: setupPin
+                        width: parent.width
+                        visible: keyfish.unlocked && keyfish.quickReady && !keyfish.quickConfigured
+                        label: "Six-digit PIN"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                        maximumLength: 6
+                    }
+                    TextField {
+                        id: setupConfirm
+                        width: parent.width
+                        visible: keyfish.unlocked && keyfish.quickReady && !keyfish.quickConfigured
+                        label: "Repeat PIN"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                        maximumLength: 6
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked && keyfish.quickReady && !keyfish.quickConfigured
+                        enabled: !keyfish.quickBusy && setupPassword.text.length > 0 && setupPin.text.length === 6 && setupPin.text === setupConfirm.text
+                        text: "Enable quick access"
+                        onClicked: {
+                            keyfish.setupQuick(setupPin.text, setupPassword.text)
+                            setupPassword.text = ""; setupPin.text = ""; setupConfirm.text = ""
+                        }
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked && keyfish.quickConfigured
+                        enabled: !keyfish.quickBusy
+                        text: "Disable quick access"
+                        onClicked: keyfish.disableQuick()
+                    }
+                    Connections {
+                        target: Qt.application
+                        onStateChanged: if (Qt.application.state !== Qt.ApplicationActive) {
+                            setupPassword.text = ""; setupPin.text = ""; setupConfirm.text = ""
+                        }
+                    }
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: keyfish.unlocked
@@ -248,6 +313,27 @@ ApplicationWindow {
                         wrapMode: Text.Wrap
                         color: Theme.highlightColor
                         text: keyfish.message
+                    }
+                    TextField {
+                        id: unlockPin
+                        width: parent.width
+                        visible: !keyfish.unlocked && keyfish.quickAvailable
+                        label: "Six-digit PIN"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhDigitsOnly | Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                        maximumLength: 6
+                        onVisibleChanged: if (!visible) text = ""
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: !keyfish.unlocked && keyfish.quickAvailable
+                        enabled: !keyfish.quickBusy && unlockPin.text.length === 6
+                        text: "Unlock with PIN"
+                        onClicked: {
+                            keyfish.unlockQuick(unlockPin.text)
+                            unlockPin.text = ""
+                            unlockPin.focus = false
+                        }
                     }
                     TextField {
                         id: password
