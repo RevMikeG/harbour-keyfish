@@ -314,6 +314,17 @@ ApplicationWindow {
                         color: Theme.highlightColor
                         text: keyfish.message
                     }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        visible: !keyfish.unlocked && keyfish.exists
+                        wrapMode: Text.Wrap
+                        color: Theme.secondaryColor
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: keyfish.quickBusy ? "Checking quick access…" :
+                              keyfish.quickReady ? "Quick access service verified." :
+                              "Quick access service unavailable or not verified."
+                    }
                     TextField {
                         id: unlockPin
                         width: parent.width
