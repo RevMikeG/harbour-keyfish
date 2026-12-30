@@ -18,3 +18,6 @@ c++ -std=c++11 -fPIC -Wall -Wextra -Werror -Wno-error=deprecated-copy -Isrc \
     "$workdir/moc_backend.cpp" tests/backend_test.cpp \
     $(pkg-config --cflags --libs Qt5Core Qt5Gui) -lcrypto -o "$workdir/backend"
 "$workdir/backend"
+
+c++ -std=c++11 -Wall -Wextra -Werror src/quickaccess.cpp tests/quickaccess_test.cpp -lcrypto -o "$workdir/quickaccess"
+"$workdir/quickaccess"
