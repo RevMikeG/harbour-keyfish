@@ -21,3 +21,10 @@ c++ -std=c++11 -fPIC -Wall -Wextra -Werror -Wno-error=deprecated-copy -Isrc \
 
 c++ -std=c++11 -Wall -Wextra -Werror src/quickaccess.cpp tests/quickaccess_test.cpp -lcrypto -o "$workdir/quickaccess"
 "$workdir/quickaccess"
+
+"$(qmake -qt=5 -query QT_HOST_BINS)/moc" src/quickclient.h -o "$workdir/moc_quickclient.cpp"
+c++ -std=c++11 -fPIC -Wall -Wextra -Werror -Wno-error=deprecated-copy -Isrc \
+    src/quickclient.cpp src/quickidentity.cpp "$workdir/moc_quickclient.cpp" \
+    tests/quickclient_test.cpp $(pkg-config --cflags --libs Qt5Core Qt5Network Qt5DBus) \
+    -o "$workdir/quickclient"
+"$workdir/quickclient"
