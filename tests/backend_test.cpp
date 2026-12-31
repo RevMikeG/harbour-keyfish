@@ -62,6 +62,23 @@ int main(int argc, char **argv) {
     assert(restore.restoreBackup(backup, password));
     assert(restore.unlock(password));
     assert(restore.accounts().size() == 2);
+    const QString newPassword = "another synthetic password";
+    assert(!restore.changePassword("incorrect password", newPassword));
+    assert(!restore.changePassword(password, "too short"));
     restore.lock();
-    std::cout << "Isolated import and restore tests passed\n";
+    assert(restore.unlock(password));
+    assert(restore.accounts().size() == 2);
+    assert(restore.changePassword(password, newPassword));
+    restore.lock();
+    assert(!restore.unlock(password));
+    assert(restore.unlock(newPassword));
+    assert(restore.accounts().size() == 2);
+    restore.lock();
+    const QString moved = root.path() + "/changed.kf";
+    assert(QFile::rename(vault, moved));
+    assert(restore.restoreBackup(backup, password));
+    assert(restore.unlock(password));
+    assert(restore.accounts().size() == 2);
+    restore.lock();
+    std::cout << "Isolated import, restore and password-change tests passed\n";
 }
