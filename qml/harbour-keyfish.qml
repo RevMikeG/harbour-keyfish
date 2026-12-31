@@ -206,6 +206,12 @@ ApplicationWindow {
                             oldPassword.text = ""; newPassword.text = ""; repeatPassword.text = ""
                         }
                     }
+                    Connections {
+                        target: keyfish
+                        onChanged: if (!keyfish.unlocked) {
+                            oldPassword.text = ""; newPassword.text = ""; repeatPassword.text = ""
+                        }
+                    }
                     Item { width: 1; height: Theme.paddingLarge }
                 }
             }
