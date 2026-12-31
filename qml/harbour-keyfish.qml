@@ -143,6 +143,75 @@ ApplicationWindow {
         }
     }
     Component {
+        id: changePasswordPage
+        Page {
+            allowedOrientations: Orientation.All
+            SilicaFlickable {
+                anchors.fill: parent
+                contentHeight: passwordContent.height
+                VerticalScrollDecorator {}
+                Column {
+                    id: passwordContent
+                    width: parent.width
+                    spacing: Theme.paddingMedium
+                    PageHeader { title: "Change password" }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        wrapMode: Text.Wrap
+                        text: "Use at least 12 characters. Existing backups keep their original password."
+                    }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        visible: keyfish.message.length > 0
+                        color: Theme.highlightColor
+                        wrapMode: Text.Wrap
+                        text: keyfish.message
+                    }
+                    TextField {
+                        id: oldPassword
+                        width: parent.width
+                        label: "Current password"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    }
+                    TextField {
+                        id: newPassword
+                        width: parent.width
+                        label: "New password"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    }
+                    TextField {
+                        id: repeatPassword
+                        width: parent.width
+                        label: "Repeat new password"
+                        echoMode: TextInput.Password
+                        inputMethodHints: Qt.ImhHiddenText | Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "Change password"
+                        enabled: keyfish.unlocked && oldPassword.text.length > 0 &&
+                                 newPassword.text.length >= 12 && newPassword.text === repeatPassword.text
+                        onClicked: {
+                            keyfish.changePassword(oldPassword.text, newPassword.text)
+                            oldPassword.text = ""; newPassword.text = ""; repeatPassword.text = ""
+                        }
+                    }
+                    Connections {
+                        target: Qt.application
+                        onStateChanged: if (Qt.application.state !== Qt.ApplicationActive) {
+                            oldPassword.text = ""; newPassword.text = ""; repeatPassword.text = ""
+                        }
+                    }
+                    Item { width: 1; height: Theme.paddingLarge }
+                }
+            }
+        }
+    }
+    Component {
         id: managePage
         Page {
             allowedOrientations: Orientation.All
@@ -168,6 +237,12 @@ ApplicationWindow {
                         visible: keyfish.unlocked
                         text: "Scan setup QR code"
                         onClicked: pageStack.push(Qt.resolvedUrl("QrScanPage.qml"))
+                    }
+                    Button {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: keyfish.unlocked
+                        text: "Change vault password"
+                        onClicked: pageStack.push(changePasswordPage)
                     }
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
