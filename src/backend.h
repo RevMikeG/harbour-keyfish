@@ -23,6 +23,7 @@ public:
     Q_INVOKABLE bool create(const QString &password);
     Q_INVOKABLE bool unlock(const QString &password);
     Q_INVOKABLE void lock();
+    Q_INVOKABLE bool changePassword(const QString &currentPassword, const QString &newPassword);
     Q_INVOKABLE bool importFile(const QString &path);
     Q_INVOKABLE QVariantMap accountAt(int index) const;
     Q_INVOKABLE int coverRemaining() const;
@@ -36,6 +37,7 @@ signals:
 private:
     QString vaultPath() const;
     bool save(const std::vector<keyfish::OtpEntry> &entries);
+    bool saveWithPassword(const std::vector<keyfish::OtpEntry> &entries, const QByteArray &password);
     void setMessage(const QString &message);
     std::vector<keyfish::OtpEntry> entries_;
     std::vector<unsigned> coverPeriods_;
