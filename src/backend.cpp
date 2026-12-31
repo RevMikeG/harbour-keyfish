@@ -37,6 +37,9 @@ QString KeyfishBackend::downloadsUrl() const {
 bool KeyfishBackend::exists() const { return QFileInfo::exists(vaultPath()); }
 void KeyfishBackend::setMessage(const QString &s) { message_ = s; emit changed(); }
 bool KeyfishBackend::save(const std::vector<keyfish::OtpEntry> &entries) {
+    return saveWithPassword(entries, password_);
+}
+bool KeyfishBackend::saveWithPassword(const std::vector<keyfish::OtpEntry> &entries, const QByteArray &password) {
     QJsonArray array;
     for (const auto &e : entries) {
         QJsonObject o;
@@ -50,7 +53,7 @@ bool KeyfishBackend::save(const std::vector<keyfish::OtpEntry> &entries) {
     QJsonObject root; root.insert("version", 1); root.insert("entries", array);
     QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Compact);
     try {
-        std::string encrypted = keyfish::sealVault(std::string(data.constData(), size_t(data.size())), std::string(password_.constData(), size_t(password_.size())));
+        std::string encrypted = keyfish::sealVault(std::string(data.constData(), size_t(data.size())), std::string(password.constData(), size_t(password.size())));
         data.fill(0);
         const QString dir = QFileInfo(vaultPath()).absolutePath();
         if (!QDir().mkpath(dir)) return false;
@@ -98,6 +101,36 @@ bool KeyfishBackend::unlock(const QString &password) {
         }
         entries_ = loaded; password_ = pw; unlocked_ = true; setMessage("Vault unlocked."); return true;
     } catch (const std::exception &) { setMessage("Wrong password or damaged vault."); return false; }
+}
+bool KeyfishBackend::changePassword(const QString &currentPassword, const QString &newPassword) {
+    if (!unlocked_) { setMessage("Unlock the vault first."); return false; }
+    if (newPassword.size() < 12) { setMessage("Use a new password of at least 12 characters."); return false; }
+    QFile file(vaultPath());
+    if (!file.open(QIODevice::ReadOnly) || file.size() <= 0 || file.size() > 17*1024*1024) {
+        setMessage("Could not read vault; password unchanged."); return false;
+    }
+    const QByteArray encrypted = file.readAll();
+    if (file.error() != QFileDevice::NoError) { setMessage("Could not read vault; password unchanged."); return false; }
+    QByteArray current = currentPassword.toUtf8();
+    try {
+        std::string raw = keyfish::openVault(std::string(encrypted.constData(), size_t(encrypted.size())),
+                                              std::string(current.constData(), size_t(current.size())));
+        if (!raw.empty()) OPENSSL_cleanse(&raw[0], raw.size());
+        current.fill(0);
+    } catch (const std::exception &) {
+        current.fill(0);
+        setMessage("Current password is incorrect or the vault cannot be read."); return false;
+    }
+    QByteArray next = newPassword.toUtf8();
+    if (!saveWithPassword(entries_, next)) {
+        next.fill(0);
+        setMessage("Could not save vault; password unchanged."); return false;
+    }
+    password_.fill(0);
+    password_ = next;
+    next.fill(0);
+    setMessage("Vault password changed. Older backups still use their original password.");
+    return true;
 }
 void KeyfishBackend::lock() {
     if (unlocked_) {
