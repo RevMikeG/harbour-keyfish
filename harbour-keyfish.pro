@@ -1,11 +1,11 @@
 TEMPLATE = app
 TARGET = harbour-keyfish
-QT += core gui qml quick
+QT += core gui qml quick multimedia
 CONFIG += sailfishapp c++11 link_pkgconfig
 PKGCONFIG += sailfishapp openssl
-SOURCES += src/main.cpp src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp
-HEADERS += src/backend.h src/totp.h src/otpauth.h src/protonimport.h src/vault.h
-DISTFILES += qml/harbour-keyfish.qml harbour-keyfish.desktop rpm/harbour-keyfish.spec
+SOURCES += src/main.cpp src/backend.cpp src/totp.cpp src/otpauth.cpp src/protonimport.cpp src/vault.cpp src/qrfilter.cpp src/qrdecode.c vendor/quirc/quirc.c vendor/quirc/decode.c vendor/quirc/identify.c vendor/quirc/version_db.c
+HEADERS += src/backend.h src/totp.h src/otpauth.h src/protonimport.h src/vault.h src/qrfilter.h src/qrdecode.h vendor/quirc/quirc.h vendor/quirc/quirc_internal.h
+DISTFILES += qml/harbour-keyfish.qml qml/QrScanPage.qml harbour-keyfish.desktop rpm/harbour-keyfish.spec vendor/quirc/LICENSE vendor/quirc/README.keyfish tests/qrdecode_test.c
 appqml.path = /usr/share/harbour-keyfish
 appqml.files = qml
 desktopfile.path = /usr/share/applications
@@ -28,3 +28,4 @@ icon172.path = /usr/share/icons/hicolor/172x172/apps
 icon172.files = icons/172x172/harbour-keyfish.png
 INSTALLS += icon172
 DISTFILES += icons/172x172/harbour-keyfish.png
+

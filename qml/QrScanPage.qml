@@ -1,7 +1,7 @@
 import QtQuick 2.0
 import QtMultimedia 5.0
 import Sailfish.Silica 1.0
-import Amber.QrFilter 1.0
+import harbour.keyfish 1.0
 
 Page {
     id: scanPage
@@ -14,7 +14,7 @@ Page {
     Component.onDestruction: { camera.stop(); qrFilter.clearResult() }
 
     Camera { id: camera; captureMode: Camera.CaptureStillImage }
-    QrFilter {
+    KeyfishQrFilter {
         id: qrFilter
         active: scanPage.status === PageStatus.Active && keyfish.unlocked && !scanPage.handled
     }
@@ -45,7 +45,8 @@ Page {
                 width: parent.width - 2*x
                 color: Theme.highlightColor
                 wrapMode: Text.Wrap
-                text: qrFilter.result.length > 0 ? "Code detected. Select Add account." : "Looking for a code…"
+                text: qrFilter.result.length > 0 ? "Code detected. Select Add account." :
+                      qrFilter.unsupportedFrames ? "Camera frame format not supported." : "Looking for a code…"
             }
             Button {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -73,3 +74,4 @@ Page {
         VerticalScrollDecorator {}
     }
 }
+

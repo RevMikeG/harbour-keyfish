@@ -1,4 +1,6 @@
 #include "backend.h"
+#include "qrfilter.h"
+#include <qqml.h>
 #include <sailfishapp.h>
 #include <QGuiApplication>
 #include <QQmlContext>
@@ -15,6 +17,7 @@ int main(int argc, char *argv[]) {
     QScopedPointer<QGuiApplication> app(SailfishApp::application(argc, argv));
     QCoreApplication::setOrganizationName("uk.mikegreen");
     QCoreApplication::setApplicationName("Keyfish");
+    qmlRegisterType<KeyfishQrFilter>("harbour.keyfish", 1, 0, "KeyfishQrFilter");
     QScopedPointer<QQuickView> view(SailfishApp::createView());
     KeyfishBackend backend;
     QTimer backgroundLock;
@@ -44,3 +47,4 @@ int main(int argc, char *argv[]) {
     view->show();
     return app->exec();
 }
+

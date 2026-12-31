@@ -82,6 +82,13 @@ ApplicationWindow {
                         font.pixelSize: Theme.fontSizeSmall
                         text: "Keyfish is under development. Keep a separate, secure backup of your accounts and recovery codes."
                     }
+                    Label {
+                        x: Theme.horizontalPageMargin
+                        width: parent.width - 2*x
+                        wrapMode: Text.Wrap
+                        font.pixelSize: Theme.fontSizeSmall
+                        text: "QR decoding uses quirc, copyright Daniel Beer, under the ISC licence. See QUIRC-LICENSE in the application files."
+                    }
                     Button {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "Project on GitHub"
@@ -515,3 +522,4 @@ ApplicationWindow {
         }
     }
 }
+
