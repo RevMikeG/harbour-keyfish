@@ -36,6 +36,9 @@ install -Dm644 vendor/quirc/LICENSE %{buildroot}%{_datadir}/harbour-keyfish/QUIR
 %{_datadir}/icons/hicolor/172x172/apps/harbour-keyfish.png
 
 %changelog
+* Thu Dec 31 2026 Keyfish contributors - 0.1.0-7
+- Bundle QR decoding and support changing the vault password.
+
 * Mon Dec 28 2026 Keyfish contributors - 0.1.0-3
 - Prepare beta packaging and standard Downloads paths.
 
