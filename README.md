@@ -10,7 +10,7 @@ Keyfish is a native Sailfish OS authenticator for time-based one-time passwords 
 - Import unencrypted Proton Authenticator version 1 JSON exports; invalid and unsupported entries are reported by position.
 - Add TOTP accounts by scanning a setup QR code or entering an otpauth URI.
 - Search accounts, tap to copy a code, and press and hold to remove an account.
-- Password-protected encrypted local vault; locks 60 seconds after the app is minimised.
+- Password-protected encrypted local vault; change the vault password and lock automatically after 60 seconds in the background.
 - Encrypted vault backup to Downloads and restore to a fresh vault.
 - Active cover with the time until the next code refresh.
 
@@ -18,7 +18,7 @@ Keyfish does not sync with Proton Authenticator. Imports are snapshots; later ch
 
 ## Installing
 
-Download the RPM for your device architecture from the release, transfer it to your Sailfish device, and install it with the device's package installer. Camera access is needed to scan QR codes, and Downloads access is needed for imports and backups. The Sailfish QR filter package is required for scanning.
+Download the RPM for your device architecture from the release, transfer it to your Sailfish device, and install it with the device's package installer. Camera access is needed to scan QR codes, and Downloads access is needed for imports and backups. QR scanning uses an included decoder and does not need a separate QR-filter package.
 
 ## First use
 
@@ -33,13 +33,13 @@ A plain-text Proton export contains the secret keys used to generate your codes.
 
 Pull down **Manage accounts** and select **Save encrypted backup**. The backup is a copy of the encrypted vault in Downloads; store a copy somewhere safe outside the phone. It uses the vault password. Verify that you can recover your accounts and keep service-provided recovery codes separately.
 
-Restore is offered on a fresh installation when no vault exists. Enter the encrypted backup file path and the backup's vault password, and select **Restore backup**. Restore will not replace an existing vault. You then unlock with the same password.
+You can change the vault password from **Manage accounts → Change vault password**. Existing backups keep the password they had when created; save a fresh backup afterwards.\n\nRestore is offered on a fresh installation when no vault exists. Enter the encrypted backup file path and the backup's vault password, and select **Restore backup**. Restore will not replace an existing vault. You then unlock with the same password.
 
 ## Security and limitations
 
 Keyfish encrypts its vault with AES-256-GCM and a password-derived key using PBKDF2-HMAC-SHA256. It locks after 60 seconds in the background; while unlocked, account secrets and the password are held in application memory. Codes copied to the clipboard are cleared after a short time if the clipboard still contains the copied value.
 
-QR scanning uses Sailfish's local QR-filter service. The scanner sends camera frames to the service and receives the decoded QR content. Do not scan secret setup codes with untrusted software or share them. The application and its dependencies have not undergone an independent security audit. See [SECURITY.md](SECURITY.md).
+QR scanning uses the bundled quirc decoder in the app. QR setup codes contain secrets; do not scan them with untrusted software or share them. The application and its dependencies have not undergone an independent security audit. See [SECURITY.md](SECURITY.md).
 
 ## Building and tests
 
@@ -53,4 +53,4 @@ No real account data is used by these tests.
 
 ## Licence
 
-The RPM specification declares GPL-3.0-or-later. See COPYING.
+The RPM specification declares GPL-3.0-or-later. See COPYING. The bundled quirc QR decoder is distributed under the ISC licence; see vendor/quirc/LICENSE.
